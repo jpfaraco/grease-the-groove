@@ -1,7 +1,7 @@
 {
   "name": "grease-the-groove",
   "author": "jpfaraco",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "keywords": [
     "pebble-app"
   ],
@@ -22,8 +22,7 @@
     },
     "messageKeys": [
       "NudgesOn",
-      "Exercise",
-      "Reps",
+      "Exercises[5]",
       "StartHour",
       "EndHour",
       "SitMinutes",

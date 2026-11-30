@@ -10,22 +10,19 @@ module.exports = [
   {
     "type": "section",
     "items": [
-      { "type": "heading", "defaultValue": "Exercise" },
+      { "type": "heading", "defaultValue": "Exercises" },
       { "type": "toggle", "messageKey": "NudgesOn", "label": "Nudges on", "defaultValue": true },
       {
-        "type": "select",
-        "messageKey": "Exercise",
-        "label": "Exercise",
-        "defaultValue": "0",
-        "options": [
-          { "label": "Push-ups", "value": "0" },
-          { "label": "Squats", "value": "1" },
-          { "label": "Sit-ups", "value": "2" },
-          { "label": "Pull-ups", "value": "3" },
-          { "label": "Dips (on a chair)", "value": "4" }
-        ]
+        "type": "checkboxgroup",
+        "messageKey": "Exercises",
+        "label": "Exercises in the rotation",
+        "defaultValue": [true, true, false, false, false],
+        "options": ["Push-ups", "Squats", "Sit-ups", "Pull-ups", "Dips (on a chair)"]
       },
-      { "type": "slider", "messageKey": "Reps", "label": "Reps per set", "defaultValue": 5, "min": 1, "max": 50, "step": 1 }
+      {
+        "type": "text",
+        "defaultValue": "The watch alternates between them. Reps adjust by themselves from the pace it sees: slower at the end means one less next time, three easy sets in a row means one more."
+      }
     ]
   },
   {

@@ -4,13 +4,13 @@
 typedef enum {
   ROW_NUDGES,
   ROW_EXERCISE,
-  ROW_REPS,
   ROW_START,
   ROW_END,
   ROW_SIT,
   ROW_MAX,
   ROW_GAP,
   ROW_CALIB,
+  ROW_TRY,
   ROW_COUNT,
 } SettingsRow;
 
@@ -29,14 +29,18 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
       title = "Nudges";
       snprintf(value, sizeof(value), "%s", gtg_read(GTG_KEY_PAUSED, 0) ? "Paused" : "On");
       break;
-    case ROW_EXERCISE:
-      title = "Exercise";
-      snprintf(value, sizeof(value), "%s", gtg_exercise_name());
+    case ROW_EXERCISE: {
+      title = "Exercises";
+      int32_t mask = gtg_enabled();
+      int len = 0;
+      value[0] = '\0';
+      for (int i = 0; i < GTG_EXERCISE_COUNT && len < (int)sizeof(value) - 1; i++) {
+        if (mask & (1 << i)) {
+          len += snprintf(value + len, sizeof(value) - len, "%s%s", len ? ", " : "", GTG_EXERCISES[i]);
+        }
+      }
       break;
-    case ROW_REPS:
-      title = "Reps per set";
-      snprintf(value, sizeof(value), "%d", (int)gtg_setting(GTG_KEY_REPS));
-      break;
+    }
     case ROW_START:
       title = "Start";
       snprintf(value, sizeof(value), "%d:00", (int)gtg_setting(GTG_KEY_START_HOUR));
@@ -61,6 +65,14 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
       title = "Sensor test";
       snprintf(value, sizeof(value), "Record a set");
       break;
+    case ROW_TRY:
+      title = "Try a nudge now";
+      if (gtg_reps(gtg_next_exercise())) {
+        snprintf(value, sizeof(value), "%d %s", (int)gtg_reps(gtg_next_exercise()), gtg_exercise_name());
+      } else {
+        snprintf(value, sizeof(value), "%s test set", gtg_exercise_name());
+      }
+      break;
   }
   menu_cell_basic_draw(ctx, cell, title, value, NULL);
 }
@@ -72,9 +84,6 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
       break;
     case ROW_EXERCISE:
       exercise_window_push();
-      break;
-    case ROW_REPS:
-      picker_window_push("Reps per set", GTG_KEY_REPS, 1, GTG_MAX_REPS, 1, PICKER_PLAIN);
       break;
     case ROW_START:
       picker_window_push("Start", GTG_KEY_START_HOUR, 5, 12, 1, PICKER_HOUR);
@@ -93,6 +102,9 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
       break;
     case ROW_CALIB:
       calib_window_push();
+      break;
+    case ROW_TRY:
+      prompt_window_push();
       break;
   }
   menu_layer_reload_data(menu);

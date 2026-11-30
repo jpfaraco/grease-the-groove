@@ -6,13 +6,19 @@ var clay = new Clay(clayConfig);
 // what is really on the watch, including changes made on the watch itself.
 Pebble.addEventListener('appmessage', function(e) {
   var p = e.payload;
-  if (p.Reps === undefined) {
+  if (p.StartHour === undefined) {
     return;
+  }
+  var exercises = [];
+  for (var i = 0; i < 5; i++) {
+    var v = i === 0 ? p.Exercises : p['Exercises[' + i + ']'];
+    if (v === undefined) { v = p['Exercises' + i]; }
+    if (v === undefined && Array.isArray(p.Exercises)) { v = p.Exercises[i]; }
+    exercises.push(!!v);
   }
   clay.setSettings({
     NudgesOn: !!p.NudgesOn,
-    Exercise: String(p.Exercise),
-    Reps: p.Reps,
+    Exercises: exercises,
     StartHour: p.StartHour,
     EndHour: p.EndHour,
     SitMinutes: p.SitMinutes,

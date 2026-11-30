@@ -37,7 +37,8 @@ static void prv_triangle(GContext *ctx, GPoint c, bool up, GColor color) {
 static void prv_update(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
   int16_t w = b.size.w;
-  int16_t size = w - 70;
+  int16_t size = w - 90;
+  bool on = gtg_enabled() & (1 << s_exercise);
   figure_draw(ctx, GRect((w - size) / 2, 8, size, size), s_exercise, s_elapsed);
 
   int16_t y = 8 + size + 4;
@@ -49,12 +50,38 @@ static void prv_update(Layer *layer, GContext *ctx) {
                      GRect(8, y + 30, w - 16, 44), GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 
   GColor accent = PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite);
+  if (on) {
+    static char status[32];
+    int32_t reps = gtg_reps(s_exercise);
+    if (reps) {
+      snprintf(status, sizeof(status), "%d reps per set", (int)reps);
+    } else {
+      snprintf(status, sizeof(status), "first set is a test");
+    }
+    graphics_context_set_text_color(ctx, accent);
+    graphics_draw_text(ctx, status, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+                       GRect(0, b.size.h - 26, w, 24), GTextOverflowModeFill, GTextAlignmentCenter,
+                       NULL);
+  }
   prv_triangle(ctx, GPoint(w - 10, 14), true, accent);
   prv_triangle(ctx, GPoint(w - 10, b.size.h - 14), false, accent);
-  graphics_context_set_text_color(ctx, accent);
-  graphics_draw_text(ctx, "use", fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
-                     GRect(w - 40, b.size.h / 2 - 10, 36, 18), GTextOverflowModeFill,
-                     GTextAlignmentRight, NULL);
+
+  // Checkbox next to the select button: filled with a check mark when in the rotation.
+  GRect box = GRect(w - 22, b.size.h / 2 - 9, 18, 18);
+  graphics_context_set_stroke_color(ctx, accent);
+  graphics_context_set_stroke_width(ctx, 2);
+  if (on) {
+    graphics_context_set_fill_color(ctx, accent);
+    graphics_fill_rect(ctx, box, 3, GCornersAll);
+    graphics_context_set_stroke_color(ctx, GColorBlack);
+    graphics_context_set_stroke_width(ctx, 3);
+    graphics_draw_line(ctx, GPoint(box.origin.x + 4, box.origin.y + 9),
+                       GPoint(box.origin.x + 8, box.origin.y + 13));
+    graphics_draw_line(ctx, GPoint(box.origin.x + 8, box.origin.y + 13),
+                       GPoint(box.origin.x + 14, box.origin.y + 5));
+  } else {
+    graphics_draw_round_rect(ctx, box, 3);
+  }
 }
 
 static void prv_up(ClickRecognizerRef recognizer, void *context) {
@@ -69,10 +96,16 @@ static void prv_down(ClickRecognizerRef recognizer, void *context) {
   layer_mark_dirty(s_canvas);
 }
 
+// Select adds or removes the exercise from the rotation. At least one stays on.
 static void prv_select(ClickRecognizerRef recognizer, void *context) {
-  persist_write_int(GTG_KEY_EXERCISE, s_exercise);
+  int32_t mask = gtg_enabled() ^ (1 << s_exercise);
+  if (mask == 0) {
+    vibes_double_pulse();
+    return;
+  }
+  persist_write_int(GTG_KEY_ENABLED, mask);
   vibes_short_pulse();
-  window_stack_remove(s_window, true);
+  layer_mark_dirty(s_canvas);
 }
 
 static void prv_click_config(void *context) {
@@ -101,10 +134,7 @@ static void prv_unload(Window *window) {
 }
 
 void exercise_window_push(void) {
-  s_exercise = gtg_read(GTG_KEY_EXERCISE, 0);
-  if (s_exercise < 0 || s_exercise >= GTG_EXERCISE_COUNT) {
-    s_exercise = 0;
-  }
+  s_exercise = gtg_next_exercise();
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
   window_set_click_config_provider(s_window, prv_click_config);

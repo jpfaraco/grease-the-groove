@@ -74,15 +74,14 @@ static void prv_update(Layer *layer, GContext *ctx) {
   gtg_roll_week(now);
   int32_t sets = gtg_read(GTG_KEY_DONE_TODAY, 0);
   int32_t reps_today = persist_exists(GTG_KEY_REPS_TODAY) ? persist_read_int(GTG_KEY_REPS_TODAY)
-                                                          : sets * gtg_setting(GTG_KEY_REPS);
+                                                          : 0;
 
   prv_draw_text(ctx, "Today", FONT_KEY_GOTHIC_18, GRect(0, 0, w, 22), GTextAlignmentCenter,
                 GColorLightGray);
   snprintf(sets_buf, sizeof(sets_buf), "%d", (int)sets);
   prv_draw_text(ctx, sets_buf, FONT_KEY_LECO_42_NUMBERS, GRect(0, 20, w, 48), GTextAlignmentCenter,
                 GColorWhite);
-  snprintf(detail_buf, sizeof(detail_buf), "set%s · %d %s", sets == 1 ? "" : "s", (int)reps_today,
-           gtg_exercise_name());
+  snprintf(detail_buf, sizeof(detail_buf), "set%s · %d reps", sets == 1 ? "" : "s", (int)reps_today);
   prv_draw_text(ctx, detail_buf, FONT_KEY_GOTHIC_18, GRect(0, 66, w, 22), GTextAlignmentCenter,
                 GColorWhite);
 
@@ -103,8 +102,14 @@ static void prv_update(Layer *layer, GContext *ctx) {
   if (gtg_read(GTG_KEY_PAUSED, 0)) {
     snprintf(status_buf, sizeof(status_buf), "Paused");
   } else {
-    snprintf(status_buf, sizeof(status_buf), "%d %s · %d-%dh · %d min still",
-             (int)gtg_setting(GTG_KEY_REPS), gtg_exercise_name(),
+    int32_t next_reps = gtg_reps(gtg_next_exercise());
+    static char next_buf[24];
+    if (next_reps) {
+      snprintf(next_buf, sizeof(next_buf), "%d %s", (int)next_reps, gtg_exercise_name());
+    } else {
+      snprintf(next_buf, sizeof(next_buf), "%s test", gtg_exercise_name());
+    }
+    snprintf(status_buf, sizeof(status_buf), "Next: %s · %d-%dh · %d min", next_buf,
              (int)gtg_setting(GTG_KEY_START_HOUR), (int)gtg_setting(GTG_KEY_END_HOUR),
              (int)gtg_setting(GTG_KEY_SIT_MINUTES));
   }

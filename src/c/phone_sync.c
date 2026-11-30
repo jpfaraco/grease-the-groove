@@ -26,8 +26,10 @@ static void prv_send_settings(void) {
     return;
   }
   dict_write_int32(out, MESSAGE_KEY_NudgesOn, gtg_read(GTG_KEY_PAUSED, 0) ? 0 : 1);
-  dict_write_int32(out, MESSAGE_KEY_Exercise, gtg_read(GTG_KEY_EXERCISE, 0));
-  dict_write_int32(out, MESSAGE_KEY_Reps, gtg_setting(GTG_KEY_REPS));
+  int32_t mask = gtg_enabled();
+  for (int i = 0; i < GTG_EXERCISE_COUNT; i++) {
+    dict_write_int32(out, MESSAGE_KEY_Exercises + i, (mask >> i) & 1);
+  }
   dict_write_int32(out, MESSAGE_KEY_StartHour, gtg_setting(GTG_KEY_START_HOUR));
   dict_write_int32(out, MESSAGE_KEY_EndHour, gtg_setting(GTG_KEY_END_HOUR));
   dict_write_int32(out, MESSAGE_KEY_SitMinutes, gtg_setting(GTG_KEY_SIT_MINUTES));
@@ -53,8 +55,18 @@ static void prv_inbox(DictionaryIterator *iter, void *context) {
   if (on) {
     persist_write_int(GTG_KEY_PAUSED, prv_int(on) ? 0 : 1);
   }
-  prv_store(iter, MESSAGE_KEY_Exercise, GTG_KEY_EXERCISE, 0, GTG_EXERCISE_COUNT - 1);
-  prv_store(iter, MESSAGE_KEY_Reps, GTG_KEY_REPS, 1, GTG_MAX_REPS);
+  int32_t mask = 0;
+  bool any = false;
+  for (int i = 0; i < GTG_EXERCISE_COUNT; i++) {
+    Tuple *t = dict_find(iter, MESSAGE_KEY_Exercises + i);
+    if (t) {
+      any = true;
+      mask |= prv_int(t) ? (1 << i) : 0;
+    }
+  }
+  if (any && mask) {
+    persist_write_int(GTG_KEY_ENABLED, mask);
+  }
   prv_store(iter, MESSAGE_KEY_StartHour, GTG_KEY_START_HOUR, 5, 12);
   prv_store(iter, MESSAGE_KEY_EndHour, GTG_KEY_END_HOUR, 13, 23);
   prv_store(iter, MESSAGE_KEY_SitMinutes, GTG_KEY_SIT_MINUTES, 15, 120);

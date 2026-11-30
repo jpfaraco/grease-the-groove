@@ -137,7 +137,7 @@ static void prv_finish(void) {
   }
   prv_stop_sensors();
   vibes_short_pulse();
-  s_reps = gtg_setting(GTG_KEY_REPS);
+  s_reps = gtg_reps(s_exercise) ? gtg_reps(s_exercise) : 10;
   s_state = CALIB_ASK;
   prv_render();
 }
@@ -205,7 +205,7 @@ static void prv_load(Window *window) {
                    PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite));
   s_hint = prv_text(root, GRect(4, b.size.h - 48, w - 8, 44), FONT_KEY_GOTHIC_18, GColorLightGray);
   s_state = CALIB_IDLE;
-  s_exercise = gtg_read(GTG_KEY_EXERCISE, 0);
+  s_exercise = gtg_next_exercise();
   prv_render();
 }
 

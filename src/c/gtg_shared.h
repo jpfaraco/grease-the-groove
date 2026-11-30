@@ -28,6 +28,10 @@ enum {
   GTG_KEY_SIT_MINUTES = 24,
   GTG_KEY_MAX_PER_DAY = 25,
   GTG_KEY_GAP_MINUTES = 26,
+  GTG_KEY_ENABLED = 27,       // bitmask of exercises in the rotation
+  GTG_KEY_NEXT_EXERCISE = 28,
+  GTG_KEY_REPS_BASE = 30,     // + exercise index: reps per set for that exercise
+  GTG_KEY_EASY_BASE = 40,     // + exercise index: easy sets in a row
 };
 
 static const char *const GTG_EXERCISES[] = {"push-ups", "squats", "sit-ups", "pull-ups", "dips"};
@@ -49,9 +53,46 @@ static inline int32_t gtg_setting(uint32_t key) {
   }
 }
 
+#define GTG_DEFAULT_ENABLED 0x03
+
+// Reps per set for an exercise, or 0 while it has not been tested yet. The first nudge for an
+// untested exercise is a test set (as many clean reps as possible) and sets become half of it.
+static inline int32_t gtg_reps(int exercise) {
+  return gtg_read(GTG_KEY_REPS_BASE + exercise, 0);
+}
+
+static inline int32_t gtg_enabled(void) {
+  int32_t mask = gtg_read(GTG_KEY_ENABLED, GTG_DEFAULT_ENABLED) & ((1 << GTG_EXERCISE_COUNT) - 1);
+  return mask ? mask : GTG_DEFAULT_ENABLED;
+}
+
+// The exercise the next nudge asks for: the stored one if still enabled, else the next enabled.
+static inline int gtg_next_exercise(void) {
+  int32_t mask = gtg_enabled();
+  int32_t i = gtg_read(GTG_KEY_NEXT_EXERCISE, 0);
+  for (int step = 0; step < GTG_EXERCISE_COUNT; step++) {
+    int e = (int)((i + step) % GTG_EXERCISE_COUNT);
+    if (mask & (1 << e)) {
+      return e;
+    }
+  }
+  return 0;
+}
+
+static inline void gtg_advance_exercise(void) {
+  int32_t mask = gtg_enabled();
+  int cur = gtg_next_exercise();
+  for (int step = 1; step <= GTG_EXERCISE_COUNT; step++) {
+    int e = (cur + step) % GTG_EXERCISE_COUNT;
+    if (mask & (1 << e)) {
+      persist_write_int(GTG_KEY_NEXT_EXERCISE, e);
+      return;
+    }
+  }
+}
+
 static inline const char *gtg_exercise_name(void) {
-  int32_t i = gtg_read(GTG_KEY_EXERCISE, 0);
-  return GTG_EXERCISES[(i >= 0 && i < GTG_EXERCISE_COUNT) ? i : 0];
+  return GTG_EXERCISES[gtg_next_exercise()];
 }
 
 // Local day number. Valid from 1970 to 2099.
@@ -107,20 +148,12 @@ static inline void gtg_roll_day(time_t now) {
   persist_write_int(GTG_KEY_PENDING, 0);
 }
 
-// At the start of a new week, adds one rep if most of last week's prompts were done.
+// Resets the weekly counters when the week changes. Reps are adjusted per set by the pace the
+// watch sees (see prompt_window.c), not per week.
 static inline void gtg_roll_week(time_t now) {
   int32_t week = gtg_week_key(now);
-  int32_t stored = gtg_read(GTG_KEY_WEEK, -1);
-  if (stored == week) {
+  if (gtg_read(GTG_KEY_WEEK, -1) == week) {
     return;
-  }
-  if (stored != -1) {
-    int32_t done = gtg_read(GTG_KEY_WEEK_DONE, 0);
-    int32_t prompts = gtg_read(GTG_KEY_WEEK_PROMPTS, 0);
-    int32_t reps = gtg_setting(GTG_KEY_REPS);
-    if (prompts > 0 && done * 2 > prompts && reps < GTG_MAX_REPS) {
-      persist_write_int(GTG_KEY_REPS, reps + 1);
-    }
   }
   persist_write_int(GTG_KEY_WEEK, week);
   persist_write_int(GTG_KEY_WEEK_DONE, 0);
