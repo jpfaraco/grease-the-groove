@@ -120,6 +120,7 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
 
 static void prv_click_config(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select);
+  window_single_click_subscribe(BUTTON_ID_DOWN, prv_select);
 }
 
 static void prv_load(Window *window) {
