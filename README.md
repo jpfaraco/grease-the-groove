@@ -9,9 +9,8 @@ A Pebble Time 2 app that nudges you to do a small set of push-ups when you have 
 - The screen shows the number of push-ups. Up = done, Down = not now. No answer in 2 minutes counts as not now.
 - At most 6 prompts a day, at least 60 minutes apart.
 - Each Monday the number goes up by one if you did more than half of last week's prompts.
-- Opening the app from the menu shows today's sets and lets you log a set yourself.
-
-Settings live in `src/c/gtg_shared.h` for now.
+- The prompt screen only appears when the worker calls it. Opening the app from the menu shows today's sets and reps, a 7-day chart, this week's total and the current rules.
+- Select on that screen opens settings: nudges on or paused, exercise, reps per set, start and end hour, minutes still, max nudges a day, min time between nudges. Settings are saved on the watch and the worker reads them every minute.
 
 ## Requirements
 

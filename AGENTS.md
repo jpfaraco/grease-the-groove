@@ -159,6 +159,9 @@ pebble emu-button click up --repeat 3 --interval 100
 
 - Only `emery` (Pebble Time 2) is targeted. Health capability is declared in package.json.
 - `worker_src/c/grease-the-groove_worker.c`: background worker. Ticks every minute, decides whether to prompt, writes state to persistent storage and calls `worker_launch_app()`.
-- `src/c/grease-the-groove.c`: foreground app. Shows the prompt or today's count. Up = done, Down = not now / close.
-- `src/c/gtg_shared.h`: settings and persistent storage keys shared by both tasks (they share the same storage).
+- `src/c/grease-the-groove.c`: entry point. Worker launch (or a pending prompt) opens `prompt_window.c`, a manual launch opens `home_window.c`.
+- `src/c/prompt_window.c`: the nudge. Up = done, Down = not now, closes itself after 2 min.
+- `src/c/home_window.c`: today, 7-day chart, week total, current rules. Select opens `settings_window.c` (MenuLayer), numeric rows open `picker_window.c`.
+- `src/c/gtg_shared.h`: persistent storage keys, setting defaults (`gtg_setting`), day and week rollover, 7-day history. Shared by both tasks (they share the same storage).
+- Real watch screenshots work over the dev connection: `pebble screenshot --phone <ip> --no-open shot.png`.
 - The project tracker is the Linear project "Grease the Groove".

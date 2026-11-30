@@ -73,7 +73,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
   gtg_roll_day(now);
   gtg_roll_week(now);
   int32_t sets = gtg_read(GTG_KEY_DONE_TODAY, 0);
-  int32_t reps_today = gtg_read(GTG_KEY_REPS_TODAY, 0);
+  int32_t reps_today = persist_exists(GTG_KEY_REPS_TODAY) ? persist_read_int(GTG_KEY_REPS_TODAY)
+                                                          : sets * gtg_setting(GTG_KEY_REPS);
 
   prv_draw_text(ctx, "Today", FONT_KEY_GOTHIC_18, GRect(0, 0, w, 22), GTextAlignmentCenter,
                 GColorLightGray);
@@ -87,8 +88,15 @@ static void prv_update(Layer *layer, GContext *ctx) {
 
   prv_draw_chart(ctx, GRect(10, 96, w - 20, h - 96 - 66), sets);
 
-  snprintf(week_buf, sizeof(week_buf), "This week: %d of %d nudges done",
-           (int)gtg_read(GTG_KEY_WEEK_DONE, 0), (int)gtg_read(GTG_KEY_WEEK_PROMPTS, 0));
+  int16_t history[GTG_HISTORY_DAYS];
+  gtg_read_history(history);
+  int days_since_monday = (localtime(&now)->tm_wday + 6) % 7;
+  int32_t week_sets = sets;
+  for (int i = 0; i < days_since_monday && i < GTG_HISTORY_DAYS; i++) {
+    week_sets += history[i];
+  }
+  snprintf(week_buf, sizeof(week_buf), "This week: %d set%s", (int)week_sets,
+           week_sets == 1 ? "" : "s");
   prv_draw_text(ctx, week_buf, FONT_KEY_GOTHIC_14, GRect(0, h - 62, w, 18), GTextAlignmentCenter,
                 GColorLightGray);
 
