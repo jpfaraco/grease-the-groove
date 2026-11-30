@@ -71,7 +71,7 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
       persist_write_int(GTG_KEY_PAUSED, gtg_read(GTG_KEY_PAUSED, 0) ? 0 : 1);
       break;
     case ROW_EXERCISE:
-      persist_write_int(GTG_KEY_EXERCISE, (gtg_read(GTG_KEY_EXERCISE, 0) + 1) % GTG_EXERCISE_COUNT);
+      exercise_window_push();
       break;
     case ROW_REPS:
       picker_window_push("Reps per set", GTG_KEY_REPS, 1, GTG_MAX_REPS, 1, PICKER_PLAIN);

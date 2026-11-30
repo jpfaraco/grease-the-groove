@@ -22,7 +22,7 @@ module.exports = [
           { "label": "Squats", "value": "1" },
           { "label": "Sit-ups", "value": "2" },
           { "label": "Pull-ups", "value": "3" },
-          { "label": "Dips", "value": "4" }
+          { "label": "Dips (on a chair)", "value": "4" }
         ]
       },
       { "type": "slider", "messageKey": "Reps", "label": "Reps per set", "defaultValue": 5, "min": 1, "max": 50, "step": 1 }
