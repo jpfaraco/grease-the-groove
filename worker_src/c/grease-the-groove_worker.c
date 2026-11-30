@@ -2,7 +2,7 @@
 #include "../../src/c/gtg_shared.h"
 
 static bool prv_sitting(time_t now) {
-  time_t start = now - GTG_SIT_MINUTES * 60;
+  time_t start = now - gtg_setting(GTG_KEY_SIT_MINUTES) * 60;
   HealthServiceAccessibilityMask mask =
       health_service_metric_accessible(HealthMetricStepCount, start, now);
   if (!(mask & HealthServiceAccessibilityMaskAvailable)) {
@@ -16,17 +16,21 @@ static void prv_tick(struct tm *tick_time, TimeUnits units_changed) {
   gtg_roll_day(now);
   gtg_roll_week(now);
 
-  if (tick_time->tm_hour < GTG_START_HOUR || tick_time->tm_hour >= GTG_END_HOUR) {
+  if (gtg_read(GTG_KEY_PAUSED, 0)) {
+    return;
+  }
+  if (tick_time->tm_hour < gtg_setting(GTG_KEY_START_HOUR) ||
+      tick_time->tm_hour >= gtg_setting(GTG_KEY_END_HOUR)) {
     return;
   }
   if (gtg_read(GTG_KEY_PENDING, 0)) {
     return;
   }
   int32_t prompts = gtg_read(GTG_KEY_PROMPTS_TODAY, 0);
-  if (prompts >= GTG_MAX_PROMPTS_PER_DAY) {
+  if (prompts >= gtg_setting(GTG_KEY_MAX_PER_DAY)) {
     return;
   }
-  if (now - gtg_read(GTG_KEY_LAST_PROMPT, 0) < GTG_MIN_GAP_MINUTES * 60) {
+  if (now - gtg_read(GTG_KEY_LAST_PROMPT, 0) < gtg_setting(GTG_KEY_GAP_MINUTES) * 60) {
     return;
   }
   if (health_service_peek_current_activities() & HealthActivitySleep) {
