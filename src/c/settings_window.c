@@ -9,8 +9,10 @@ typedef enum {
   ROW_SIT,
   ROW_MAX,
   ROW_GAP,
-  ROW_CALIB,
   ROW_TRY,
+#ifdef GTG_DEV
+  ROW_CALIB,
+#endif
   ROW_COUNT,
 } SettingsRow;
 
@@ -61,12 +63,14 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
       title = "Min time between nudges";
       snprintf(value, sizeof(value), "%d min", (int)gtg_setting(GTG_KEY_GAP_MINUTES));
       break;
+#ifdef GTG_DEV
     case ROW_CALIB:
       title = "Sensor test";
-      snprintf(value, sizeof(value), "Record a set");
+      snprintf(value, sizeof(value), "Record a set (dev)");
       break;
+#endif
     case ROW_TRY:
-      title = "Try a nudge now";
+      title = "Do a set now";
       if (gtg_reps(gtg_next_exercise())) {
         snprintf(value, sizeof(value), "%d %s", (int)gtg_reps(gtg_next_exercise()), gtg_exercise_name());
       } else {
@@ -100,9 +104,11 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
     case ROW_GAP:
       picker_window_push("Min gap", GTG_KEY_GAP_MINUTES, 30, 180, 15, PICKER_MINUTES);
       break;
+#ifdef GTG_DEV
     case ROW_CALIB:
       calib_window_push();
       break;
+#endif
     case ROW_TRY:
       prompt_window_push();
       break;

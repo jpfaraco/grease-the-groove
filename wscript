@@ -29,9 +29,15 @@ def build(ctx):
     build_worker = os.path.exists('worker_src')
     binaries = []
 
+    # GTG_DEV=1 pebble build: adds the Sensor test screen (streams accelerometer and heart rate
+    # to APP_LOG). Published builds leave it out.
+    dev = os.environ.get('GTG_DEV') == '1'
+
     cached_env = ctx.env
     for platform in ctx.env.TARGET_PLATFORMS:
         ctx.env = ctx.all_envs[platform]
+        if dev:
+            ctx.env.append_value('DEFINES', 'GTG_DEV')
         ctx.set_group(ctx.env.PLATFORM_NAME)
         app_elf = '{}/pebble-app.elf'.format(ctx.env.BUILD_DIR)
         ctx.pbl_build(source=ctx.path.ant_glob('src/c/**/*.c'), target=app_elf, bin_type='app')

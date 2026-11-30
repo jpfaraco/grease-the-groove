@@ -19,6 +19,9 @@ A Pebble Time 2 app that nudges you to do a small set of push-ups when you have 
 
 ## Build and install
 
+The Sensor test screen (Settings > Sensor test) records accelerometer and heart rate to the app log for tuning the rep counter. It is only in development builds: `GTG_DEV=1 pebble build`. Capture with `pebble logs --phone <ip> > set.log`.
+
+
 ```sh
 uv tool install pebble-tool --python 3.13
 pebble sdk install latest
