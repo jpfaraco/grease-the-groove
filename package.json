@@ -1,0 +1,31 @@
+{
+  "name": "grease-the-groove",
+  "author": "jpfaraco",
+  "version": "0.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Grease the Groove",
+    "uuid": "206c682f-835d-4eec-a093-a8fc0fe27e9d",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": [
+      "dummy"
+    ],
+    "resources": {
+      "media": []
+    },
+    "capabilities": [
+      "health"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+build/
+.lock-waf*
+*.pbw
+screenshot*.png
+__pycache__/
