@@ -3,3 +3,4 @@ build/
 *.pbw
 screenshot*.png
 __pycache__/
+node_modules/

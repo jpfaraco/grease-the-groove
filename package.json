@@ -1,12 +1,14 @@
 {
   "name": "grease-the-groove",
   "author": "jpfaraco",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "keywords": [
     "pebble-app"
   ],
   "private": true,
-  "dependencies": {},
+  "dependencies": {
+    "@rebble/clay": "^1.1.0"
+  },
   "pebble": {
     "displayName": "Grease the Groove",
     "uuid": "206c682f-835d-4eec-a093-a8fc0fe27e9d",
@@ -19,13 +21,22 @@
       "watchface": false
     },
     "messageKeys": [
-      "dummy"
+      "NudgesOn",
+      "Exercise",
+      "Reps",
+      "StartHour",
+      "EndHour",
+      "SitMinutes",
+      "MaxPerDay",
+      "GapMinutes",
+      "Request"
     ],
     "resources": {
       "media": []
     },
     "capabilities": [
-      "health"
+      "health",
+      "configurable"
     ]
   }
 }

@@ -11,6 +11,8 @@ int main(void) {
     app_worker_launch();
   }
 
+  phone_sync_init();
+
   if (launch_reason() == APP_LAUNCH_WORKER || gtg_read(GTG_KEY_PENDING, 0)) {
     prompt_window_push();
   } else {

@@ -140,6 +140,12 @@ static void prv_unload(Window *window) {
   s_window = NULL;
 }
 
+void home_window_refresh(void) {
+  if (s_window) {
+    layer_mark_dirty(s_canvas);
+  }
+}
+
 void home_window_push(void) {
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
