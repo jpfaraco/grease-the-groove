@@ -73,13 +73,15 @@ def icon(size):
 
 
 def menu_icon():
-    # 25x25, transparent, dark figure: the launcher draws it on a light or highlighted row.
-    s = 4
-    im = Image.new('RGBA', (25 * s, 25 * s), (0, 0, 0, 0))
+    # 25x25 pixel art, push-up like the store icon. Solid pixels and 3 px strokes, no
+    # antialiasing: the launcher drops soft edges and a thin figure looked like a thread.
+    black, orange = (0, 0, 0, 255), (255, 85, 0, 255)
+    im = Image.new('RGBA', (25, 25), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    figure(d, (1 * s, 1 * s, 23 * s, 23 * s), 0.6, color=(0, 0, 0, 255), head=(255, 85, 0, 255),
-           floor=None, scale=1.1, move='squats')
-    return im.resize((25, 25), Image.LANCZOS)
+    d.line([(3, 19), (16, 12)], fill=black, width=3)  # body, heels to shoulder
+    d.line([(16, 12), (16, 21)], fill=black, width=3)  # straight arm
+    d.ellipse([16, 6, 22, 12], fill=orange)  # head
+    return im
 
 
 def banner():
