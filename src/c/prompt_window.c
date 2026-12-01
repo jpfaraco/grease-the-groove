@@ -38,6 +38,7 @@ static bool s_target_buzzed;
 static bool s_manual;  // opened from "Do a set now", not by the worker
 static bool s_demo;    // dev store tour: a frozen screen, no sensors, nothing saved
 static int s_demo_live;
+static int32_t s_demo_frame_ms = -1;  // >= 0 freezes the figure at that point of the move
 static char s_result_line[48];
 static char s_result_sub[64];
 
@@ -279,7 +280,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
   switch (s_state) {
     case P_OFFER: {
       int16_t size = 96;
-      figure_draw(ctx, GRect((w - size) / 2, 22, size, size), s_exercise, s_elapsed);
+      figure_draw(ctx, GRect((w - size) / 2, 22, size, size), s_exercise,
+                  s_demo && s_demo_frame_ms >= 0 ? (uint32_t)s_demo_frame_ms : s_elapsed);
       if (s_test) {
         snprintf(buf, sizeof(buf), "%s test", GTG_EXERCISES[s_exercise]);
       } else {
@@ -429,8 +431,16 @@ static void prv_push(int exercise, bool manual) {
 
 #ifdef GTG_DEV
 // Store tour: shows one screen of a set (0 offer, 1 counting, 2 result) with sample values.
+void prompt_window_demo_frame(int32_t ms) {
+  s_demo_frame_ms = ms;
+  if (s_canvas) {
+    layer_mark_dirty(s_canvas);
+  }
+}
+
 void prompt_window_push_demo(int stage) {
   s_demo = true;
+  s_demo_frame_ms = -1;
   s_exercise = 0;
   s_manual = true;
   s_target = 8;

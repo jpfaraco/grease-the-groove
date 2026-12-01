@@ -31,7 +31,7 @@ static int s_page;
 static uint32_t s_elapsed;
 
 #ifdef GTG_DEV
-#define EXTRA_PAGES 4
+#define EXTRA_PAGES 5
 
 // Dev only: fills the history with plausible data so the week and month views can be seen.
 static void prv_fill_demo(void) {
@@ -134,9 +134,10 @@ static void prv_update_page(Layer *layer, GContext *ctx) {
   } else {
 #ifdef GTG_DEV
     static const char *const DEV_TITLES[] = {"Sensor test", "Fill demo data", "Clear history",
-                                             "Store tour"};
+                                             "Store tour", "GIF frames"};
     static const char *const DEV_SUBS[] = {"record a set", "6 weeks of fake sets", "erase all days",
-                                           "every screen for 20 s, for store shots"};
+                                           "every screen for 20 s, for store shots",
+                                           "nudge figure frame by frame"};
     int i = page - GTG_EXERCISE_COUNT;
     prv_text(ctx, "dev", FONT_KEY_GOTHIC_18, GRect(0, 40, w, 24), GColorDarkGray);
     prv_text(ctx, DEV_TITLES[i], FONT_KEY_GOTHIC_28_BOLD, GRect(0, 80, w, 34), GColorWhite);
@@ -256,6 +257,32 @@ static void prv_tour_step(void *data) {
   s_tour_timer = app_timer_register(TOUR_STEP_MS, prv_tour_step, NULL);
 }
 
+// GIF frames: the nudge screen with the push-up figure frozen at GIF_FRAMES points of one
+// move, GIF_STEP_MS each, logged as FRAME,<k> so a screenshot can be taken of each.
+#define GIF_FRAMES 12
+#define GIF_PERIOD_MS 1600
+#define GIF_STEP_MS 7000
+static int s_gif_frame;
+
+static void prv_gif_step(void *data) {
+  if (s_gif_frame >= GIF_FRAMES) {
+    prv_back_to_home();
+    vibes_double_pulse();
+    return;
+  }
+  prompt_window_demo_frame(s_gif_frame * GIF_PERIOD_MS / GIF_FRAMES);
+  APP_LOG(APP_LOG_LEVEL_INFO, "FRAME,%d", s_gif_frame);
+  s_gif_frame++;
+  app_timer_register(GIF_STEP_MS, prv_gif_step, NULL);
+}
+
+static void prv_start_gif(void) {
+  prv_back_to_home();
+  prompt_window_push_demo(0);
+  s_gif_frame = 0;
+  app_timer_register(1000, prv_gif_step, NULL);
+}
+
 static void prv_start_tour(void) {
   gtg_read_array(GTG_KEY_WEEK_EX, s_saved_week, GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT);
   gtg_read_array(GTG_KEY_MONTH_TOTAL, s_saved_month, GTG_MONTH_DAYS);
@@ -282,8 +309,10 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
   } else if (i == 2) {
     prv_clear_history();
     window_stack_remove(s_window, true);
-  } else {
+  } else if (i == 3) {
     prv_start_tour();
+  } else {
+    prv_start_gif();
   }
 #endif
 }

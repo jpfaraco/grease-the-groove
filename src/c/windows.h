@@ -12,6 +12,7 @@ void choose_window_push(void);
 void calib_window_push(void);
 #ifdef GTG_DEV
 void prompt_window_push_demo(int stage);
+void prompt_window_demo_frame(int32_t ms);
 void home_window_set_view(int view);
 Window *home_window_get(void);
 void choose_window_push_page(int page);
