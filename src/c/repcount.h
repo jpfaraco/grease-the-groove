@@ -8,7 +8,9 @@
 //
 // While the set runs, a light streaming counter gives a live count and tells when the movement
 // stopped. At the end, repcount_result() runs a batch pass over the stored samples.
-// repcount_final() is what the app records: the batch count, capped at the live count.
+// repcount_final() is what the app records: the live count João saw when the set ended, with pace
+// (slowdown, median interval) from the batch pass. Saving a recount that differs from the screen
+// confused him twice (squats 12 shown, 17 saved; sit-ups 8 shown, 6 saved).
 
 #define RC_CANDS 4
 #define RC_MAX_PEAKS 80

@@ -1,0 +1,1 @@
+The set saves the number you saw on screen when it ended, instead of a recount that could differ.

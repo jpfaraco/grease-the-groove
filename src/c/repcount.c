@@ -362,9 +362,6 @@ RepResult repcount_result(const RepCounter *rc) {
 // the result never shows more than what the user saw (João, 2026-12-01: 12 on screen, 17 saved).
 RepResult repcount_final(const RepCounter *rc) {
   RepResult r = repcount_result(rc);
-  int live = repcount_live(rc);
-  if (r.reps > live) {
-    r.reps = live;
-  }
+  r.reps = repcount_live(rc);
   return r;
 }
