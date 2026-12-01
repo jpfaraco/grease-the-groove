@@ -1,0 +1,12 @@
+{
+  "model": "seedream/5-pro-image-to-image",
+  "prompt": "Edit the reference image. Keep the same person, clothes, outline style and orange watch. Change three things:\n1. Pose: the MIDDLE of a push-up. Elbows bent at about 90 degrees, upper arms pointing back along the body, chest and face clearly above the floor (about a forearm's height), body a straight line from head to heels.\n2. Floor: make the gray rug much darker (dark charcoal, close to the background but still visible) so the light shirt, white skin and orange watch stand out with strong contrast.\n3. Framing: a tighter square crop focused on the upper body. Show the head, shoulders, both bent arms, hands on the floor, the orange watch and the torso down to the hips; the legs leave the frame on the left. The person fills most of the square, it must still read clearly as a push-up.\nPlain near-black background. No text, no border, no gradients.",
+  "refs": [
+    "refs/gtg_icon_person_v1.png"
+  ],
+  "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "basic"
+  },
+  "created": "2026-12-01T02:45:23.085222Z"
+}

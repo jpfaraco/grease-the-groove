@@ -1,0 +1,12 @@
+{
+  "model": "nano-banana-2",
+  "prompt": "Square app icon. Use the same person, clothes and illustration style as in the reference image (flat vector, thick rounded dark outlines, grays, near-black background, one orange accent on the watch). Show only this person doing a push-up, seen from the side, at the LOW point of the push-up: elbows clearly bent at about 90 degrees, chest close to the rug, body straight from head to heels, the small orange watch visible on the wrist. Tight crop: the person fills the width of the square with a small margin, a strip of the gray rug under them, plain near-black background. No desk, no lamp, no cat, no laptop. Bold and readable at 80 pixels. No text, no border, no gradients.",
+  "refs": [
+    "refs/gtg_banner_scene.png"
+  ],
+  "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1K"
+  },
+  "created": "2026-12-01T02:17:37.991815Z"
+}

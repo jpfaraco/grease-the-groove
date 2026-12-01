@@ -1,0 +1,13 @@
+{
+  "model": "nano-banana-2",
+  "prompt": "Wide flat vector illustration for the store banner of a minimalist smartwatch fitness app. Scene: a cozy home office at night. A person in comfortable home clothes has just stood up from a desk with a laptop, a desk lamp, headphones and a coffee mug, and is doing a push-up on the rug next to the desk. A small watch on their wrist glows with an orange accent. A cat watches from the chair. Mood: calm, a bit playful, nothing sporty or gym-like.\nStyle: match the visual language of the reference screenshots: dark background (near black), limited palette of black, white, a few grays and one orange accent (#FFAA00), clean flat shapes, thick rounded outlines, no gradients, no realistic shading, no 3D.\nComposition: the whole scene sits in the left 55% of the image. The right 45% is plain near-black background, empty, reserved for a title added later. No text, no letters, no numbers, no logos, no brand names.",
+  "refs": [
+    "refs/gtg_nudge.png",
+    "refs/gtg_day.png"
+  ],
+  "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K"
+  },
+  "created": "2026-12-01T02:11:33.806612Z"
+}
