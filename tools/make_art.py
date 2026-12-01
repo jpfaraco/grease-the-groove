@@ -73,14 +73,26 @@ def icon(size):
 
 
 def menu_icon():
-    # 25x25 pixel art, push-up like the store icon. Solid pixels and 3 px strokes, no
-    # antialiasing: the launcher drops soft edges and a thin figure looked like a thread.
-    black, orange = (0, 0, 0, 255), (255, 85, 0, 255)
+    # 25x25 pixel art of the store icon (push-up, white shirt, orange watch) drawn by hand:
+    # a straight downscale of the illustration loses its outlines and turns into a white blob,
+    # and the launcher drops soft edges. Pebble palette colors only, no antialiasing.
+    bg, dark, white, light, orange = ((0, 0, 0, 255), (85, 85, 85, 255), (255, 255, 255, 255),
+                                      (170, 170, 170, 255), (255, 85, 0, 255))
     im = Image.new('RGBA', (25, 25), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.line([(3, 19), (16, 12)], fill=black, width=3)  # body, heels to shoulder
-    d.line([(16, 12), (16, 21)], fill=black, width=3)  # straight arm
-    d.ellipse([16, 6, 22, 12], fill=orange)  # head
+    d.rounded_rectangle([0, 0, 24, 24], radius=5, fill=bg)
+    d.rectangle([1, 21, 23, 22], fill=dark)  # rug
+    d.line([(2, 19), (9, 16)], fill=dark, width=2)  # legs
+    d.point([(1, 20), (2, 20)], fill=light)  # shoes
+    d.polygon([(8, 14), (16, 10), (18, 13), (10, 17)], fill=white)  # shirt
+    d.rectangle([16, 11, 17, 14], fill=white)  # sleeve
+    d.rectangle([16, 15, 17, 20], fill=light)  # forearm
+    d.rectangle([16, 17, 17, 17], fill=orange)  # watch
+    d.rectangle([18, 20, 19, 20], fill=light)  # hand
+    d.rounded_rectangle([18, 6, 22, 10], radius=1, fill=light)  # face
+    d.rectangle([18, 5, 22, 6], fill=dark)  # hair
+    d.rectangle([17, 6, 17, 8], fill=dark)
+    d.point([(17, 9), (17, 10)], fill=light)  # neck
     return im
 
 
