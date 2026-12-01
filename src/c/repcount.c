@@ -356,3 +356,15 @@ RepResult repcount_result(const RepCounter *rc) {
   }
   return r;
 }
+
+// The live count is the number on screen when the set ends, and the target buzz comes from it.
+// The batch pass may trim reps (getting up, reaching for the button) but never adds any, so
+// the result never shows more than what the user saw (João, 2026-12-01: 12 on screen, 17 saved).
+RepResult repcount_final(const RepCounter *rc) {
+  RepResult r = repcount_result(rc);
+  int live = repcount_live(rc);
+  if (r.reps > live) {
+    r.reps = live;
+  }
+  return r;
+}

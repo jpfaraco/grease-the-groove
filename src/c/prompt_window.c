@@ -182,7 +182,7 @@ static void prv_finish(bool by_button) {
   APP_LOG(APP_LOG_LEVEL_INFO, "E,%d", (int)(prv_now_ms() - s_go_ms));
 #endif
   s_by_button = by_button;
-  RepResult r = repcount_result(&s_rc);
+  RepResult r = repcount_final(&s_rc);
   if (r.reps == 0) {
     // The sensor saw nothing: ask instead of guessing.
     s_ask = s_test ? 10 : s_target;

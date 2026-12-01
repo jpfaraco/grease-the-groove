@@ -7,8 +7,8 @@
 // (tools/repcount_test.c).
 //
 // While the set runs, a light streaming counter gives a live count and tells when the movement
-// stopped. At the end, repcount_result() runs a batch pass over the stored samples, which is
-// what the app records.
+// stopped. At the end, repcount_result() runs a batch pass over the stored samples.
+// repcount_final() is what the app records: the batch count, capped at the live count.
 
 #define RC_CANDS 4
 #define RC_MAX_PEAKS 80
@@ -40,3 +40,4 @@ void repcount_add(RepCounter *rc, int16_t x, int16_t y, int16_t z, uint32_t t_ms
 int repcount_live(const RepCounter *rc);
 uint32_t repcount_idle_ms(const RepCounter *rc, uint32_t now_ms);
 RepResult repcount_result(const RepCounter *rc);
+RepResult repcount_final(const RepCounter *rc);

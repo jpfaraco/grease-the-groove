@@ -9,7 +9,7 @@ int main(void) {
   char ex[32];
   int reported, n, total_err = 0, sets = 0;
   static RepCounter rc;
-  int live_err = 0;
+  int live_err = 0, final_err = 0;
   while (scanf(" SET %31s %d %d", ex, &reported, &n) == 3) {
     repcount_init(&rc);
     for (int i = 0; i < n; i++) {
@@ -19,13 +19,15 @@ int main(void) {
       repcount_add(&rc, x, y, z, t);
     }
     RepResult r = repcount_result(&rc);
+    RepResult f = repcount_final(&rc);
     int le = repcount_live(&rc) - reported; live_err += le < 0 ? -le : le;
     int err = r.reps - reported;
     total_err += err < 0 ? -err : err;
+    int fe = f.reps - reported; final_err += fe < 0 ? -fe : fe;
     sets++;
-    printf("%-9s reported %2d live %2d counted %2d slowdown %3d%% median %4d ms\n", ex, reported, repcount_live(&rc), r.reps,
-           r.slowdown_pct, r.median_interval_ms);
+    printf("%-9s reported %2d live %2d batch %2d saved %2d slowdown %3d%% median %4d ms\n", ex, reported,
+           repcount_live(&rc), r.reps, f.reps, r.slowdown_pct, r.median_interval_ms);
   }
-  printf("sets %d, total abs error %d (live counter %d)\n", sets, total_err, live_err);
+  printf("sets %d, total abs error: saved %d, batch %d, live %d\n", sets, final_err, total_err, live_err);
   return 0;
 }
