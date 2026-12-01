@@ -1,74 +1,296 @@
 #include "windows.h"
+#include "figure.h"
 #include "gtg_shared.h"
 
-// "Do a set now": pick any exercise and go straight to its nudge screen.
+// "Do a set now": full screen picker. Up/Down browse the exercises with their animated figure,
+// Select starts a set of the one on screen. Opens on the exercise the next nudge would ask for.
+
+static const char *const TIPS[GTG_EXERCISE_COUNT] = {
+  "Body straight, chest down to the floor",
+  "Hips back, thighs down to parallel",
+  "Knees bent, curl up to your knees",
+  "Hang from a bar, chin over it",
+  "Hands on a chair behind you, bend the elbows and push up",
+};
+
+#define FRAME_MS 50
+
+#define SLIDE_MS 180
+
+typedef struct {
+  int page;
+} PageData;
 
 static Window *s_window;
-static MenuLayer *s_menu;
+static Layer *s_pages[2];  // the one on screen and the one sliding in
+static Layer *s_overlay;
+static int s_front;
+static Animation *s_anim;
+static AppTimer *s_timer;
+static int s_page;
+static uint32_t s_elapsed;
 
 #ifdef GTG_DEV
-#define EXTRA_ROWS 1
+#define EXTRA_PAGES 3
+
+// Dev only: fills the history with plausible data so the week and month views can be seen.
+static void prv_fill_demo(void) {
+  srand(time(NULL));
+  int16_t week[GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT];
+  int16_t month[GTG_MONTH_DAYS];
+  int16_t today[GTG_EXERCISE_COUNT] = {0};
+  memset(week, 0, sizeof(week));
+  for (int d = 0; d < GTG_MONTH_DAYS; d++) {
+    int total = 0;
+    if (rand() % 6 != 0) {
+      int sets = 2 + rand() % 5;
+      for (int s = 0; s < sets; s++) {
+        int e = (s % 2 == 0) ? 0 : 1;
+        if (rand() % 4 == 0) {
+          e = 2 + rand() % 3;
+        }
+        int reps = (e == 0 ? 6 : 8) + d / 8 + rand() % 3;
+        total += reps;
+        if (d < GTG_HISTORY_DAYS) {
+          week[d * GTG_EXERCISE_COUNT + e] += reps;
+        }
+      }
+    }
+    month[d] = total;
+  }
+  today[0] = 18;
+  today[1] = 22;
+  today[2] = 12;
+  today[3] = 4;
+  today[4] = 9;
+  persist_write_data(GTG_KEY_WEEK_EX, week, sizeof(week));
+  persist_write_data(GTG_KEY_MONTH_TOTAL, month, sizeof(month));
+  persist_write_data(GTG_KEY_TODAY_EX, today, sizeof(today));
+  persist_write_int(GTG_KEY_DONE_TODAY, 4);
+  vibes_short_pulse();
+}
+
+static void prv_clear_history(void) {
+  int16_t zero[GTG_MONTH_DAYS];
+  memset(zero, 0, sizeof(zero));
+  persist_write_data(GTG_KEY_WEEK_EX, zero, sizeof(int16_t) * GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT);
+  persist_write_data(GTG_KEY_MONTH_TOTAL, zero, sizeof(int16_t) * GTG_MONTH_DAYS);
+  persist_write_data(GTG_KEY_TODAY_EX, zero, sizeof(int16_t) * GTG_EXERCISE_COUNT);
+  persist_write_data(GTG_KEY_HISTORY, zero, sizeof(int16_t) * GTG_HISTORY_DAYS);
+  persist_write_int(GTG_KEY_DONE_TODAY, 0);
+  persist_write_int(GTG_KEY_REPS_TODAY, 0);
+  vibes_double_pulse();
+}
 #else
-#define EXTRA_ROWS 0
+#define EXTRA_PAGES 0
 #endif
 
-static uint16_t prv_rows(MenuLayer *menu, uint16_t section, void *context) {
-  return GTG_EXERCISE_COUNT + EXTRA_ROWS;
+#define PAGES (GTG_EXERCISE_COUNT + EXTRA_PAGES)
+
+static void prv_frame(void *data) {
+  s_elapsed += FRAME_MS;
+  layer_mark_dirty(s_pages[0]);
+  layer_mark_dirty(s_pages[1]);
+  s_timer = app_timer_register(FRAME_MS, prv_frame, NULL);
 }
 
-static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *context) {
-  static char sub[32];
-  int e = index->row;
-  if (e >= GTG_EXERCISE_COUNT) {
-    menu_cell_basic_draw(ctx, cell, "Sensor test", "record a set (dev)", NULL);
-    return;
-  }
-  int32_t reps = gtg_reps(e);
-  bool on = gtg_enabled() & (1 << e);
-  if (reps) {
-    snprintf(sub, sizeof(sub), "%d reps%s", (int)reps, on ? "" : " · not in rotation");
+static void prv_triangle(GContext *ctx, GPoint c, bool up, GColor color) {
+  int16_t d = up ? -1 : 1;
+  GPoint pts[3] = {GPoint(c.x, c.y + d * 4), GPoint(c.x - 5, c.y - d * 3),
+                   GPoint(c.x + 5, c.y - d * 3)};
+  GPathInfo info = {.num_points = 3, .points = pts};
+  GPath *path = gpath_create(&info);
+  graphics_context_set_fill_color(ctx, color);
+  gpath_draw_filled(ctx, path);
+  gpath_destroy(path);
+}
+
+static void prv_text(GContext *ctx, const char *text, const char *font, GRect box, GColor color) {
+  graphics_context_set_text_color(ctx, color);
+  graphics_draw_text(ctx, text, fonts_get_system_font(font), box, GTextOverflowModeWordWrap,
+                     GTextAlignmentCenter, NULL);
+}
+
+static void prv_update_page(Layer *layer, GContext *ctx) {
+  GRect b = layer_get_bounds(layer);
+  int16_t w = b.size.w, h = b.size.h;
+  GColor accent = PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite);
+  int page = ((PageData *)layer_get_data(layer))->page;
+
+  if (page < GTG_EXERCISE_COUNT) {
+    int16_t size = w - 90;
+    figure_draw(ctx, GRect((w - size) / 2, 8, size, size), page, s_elapsed);
+    int16_t y = 8 + size + 2;
+    prv_text(ctx, GTG_EXERCISES[page], FONT_KEY_GOTHIC_28_BOLD, GRect(0, y, w, 32), GColorWhite);
+    prv_text(ctx, TIPS[page], FONT_KEY_GOTHIC_18, GRect(12, y + 30, w - 24, 44), GColorLightGray);
+    static char status[32];
+    int32_t reps = gtg_reps(page);
+    if (reps) {
+      snprintf(status, sizeof(status), "%d reps", (int)reps);
+    } else {
+      snprintf(status, sizeof(status), "test set");
+    }
+    prv_text(ctx, status, FONT_KEY_GOTHIC_18_BOLD, GRect(0, h - 26, w, 24), accent);
   } else {
-    snprintf(sub, sizeof(sub), "test set%s", on ? "" : " · not in rotation");
+#ifdef GTG_DEV
+    static const char *const DEV_TITLES[] = {"Sensor test", "Fill demo data", "Clear history"};
+    static const char *const DEV_SUBS[] = {"record a set", "6 weeks of fake sets", "erase all days"};
+    int i = page - GTG_EXERCISE_COUNT;
+    prv_text(ctx, "dev", FONT_KEY_GOTHIC_18, GRect(0, 40, w, 24), GColorDarkGray);
+    prv_text(ctx, DEV_TITLES[i], FONT_KEY_GOTHIC_28_BOLD, GRect(0, 80, w, 34), GColorWhite);
+    prv_text(ctx, DEV_SUBS[i], FONT_KEY_GOTHIC_18, GRect(0, 116, w, 24), GColorLightGray);
+#endif
   }
-  menu_cell_basic_draw(ctx, cell, GTG_EXERCISES[e], sub, NULL);
 }
 
-static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
-  if (index->row >= GTG_EXERCISE_COUNT) {
-    calib_window_push();
+static void prv_update_overlay(Layer *layer, GContext *ctx) {
+  GRect b = layer_get_bounds(layer);
+  int16_t w = b.size.w, h = b.size.h;
+  GColor accent = PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite);
+
+  // Page dots on the left, vertical like the slide.
+  int16_t top = h / 2 - (PAGES - 1) * 5;
+  for (int i = 0; i < PAGES; i++) {
+    graphics_context_set_fill_color(ctx, i == s_page ? GColorWhite : GColorDarkGray);
+    graphics_fill_circle(ctx, GPoint(5, top + i * 10), 2);
+  }
+
+  // Start button next to Select.
+  graphics_context_set_fill_color(ctx, accent);
+  GRect go = GRect(w - 18, h / 2 - 16, 18, 32);
+  graphics_fill_rect(ctx, go, 8, GCornersLeft);
+  GPoint pts[3] = {GPoint(w - 12, h / 2 - 6), GPoint(w - 12, h / 2 + 6), GPoint(w - 4, h / 2)};
+  GPathInfo info = {.num_points = 3, .points = pts};
+  GPath *path = gpath_create(&info);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  gpath_draw_filled(ctx, path);
+  gpath_destroy(path);
+
+  prv_triangle(ctx, GPoint(w - 10, 10), true, GColorDarkGray);
+  prv_triangle(ctx, GPoint(w - 10, h - 10), false, GColorDarkGray);
+}
+
+// Slides the current page out and the next one in, same as the home views.
+static void prv_go(int next, bool down) {
+  if (s_anim) {
+    animation_unschedule(s_anim);
+    s_anim = NULL;
+  }
+  GRect full = layer_get_bounds(window_get_root_layer(s_window));
+  int16_t h = full.size.h;
+  Layer *out = s_pages[s_front];
+  Layer *in = s_pages[1 - s_front];
+  ((PageData *)layer_get_data(in))->page = next;
+  layer_set_frame(in, GRect(0, down ? h : -h, full.size.w, h));
+  layer_set_hidden(in, false);
+  GRect out_to = GRect(0, down ? -h : h, full.size.w, h);
+
+  PropertyAnimation *a = property_animation_create_layer_frame(out, NULL, &out_to);
+  PropertyAnimation *b = property_animation_create_layer_frame(in, NULL, &full);
+  Animation *aa = property_animation_get_animation(a);
+  Animation *ab = property_animation_get_animation(b);
+  animation_set_duration(aa, SLIDE_MS);
+  animation_set_duration(ab, SLIDE_MS);
+  animation_set_curve(aa, AnimationCurveEaseOut);
+  animation_set_curve(ab, AnimationCurveEaseOut);
+  s_anim = animation_spawn_create(aa, ab, NULL);
+  animation_schedule(s_anim);
+
+  s_front = 1 - s_front;
+  s_page = next;
+  s_elapsed = 0;
+  layer_mark_dirty(s_overlay);
+}
+
+static void prv_up(ClickRecognizerRef recognizer, void *context) {
+  prv_go((s_page + PAGES - 1) % PAGES, false);
+}
+
+static void prv_down(ClickRecognizerRef recognizer, void *context) {
+  prv_go((s_page + 1) % PAGES, true);
+}
+
+static void prv_select(ClickRecognizerRef recognizer, void *context) {
+  if (s_page < GTG_EXERCISE_COUNT) {
+    prompt_window_push_exercise(s_page);
     return;
   }
-  prompt_window_push_exercise(index->row);
+#ifdef GTG_DEV
+  int i = s_page - GTG_EXERCISE_COUNT;
+  if (i == 0) {
+    calib_window_push();
+  } else if (i == 1) {
+    prv_fill_demo();
+    window_stack_remove(s_window, true);
+  } else {
+    prv_clear_history();
+    window_stack_remove(s_window, true);
+  }
+#endif
+}
+
+static void prv_click_config(void *context) {
+  window_single_click_subscribe(BUTTON_ID_UP, prv_up);
+  window_single_click_subscribe(BUTTON_ID_DOWN, prv_down);
+  window_single_click_subscribe(BUTTON_ID_SELECT, prv_select);
 }
 
 static void prv_load(Window *window) {
   Layer *root = window_get_root_layer(window);
-  s_menu = menu_layer_create(layer_get_bounds(root));
-  menu_layer_set_callbacks(s_menu, NULL, (MenuLayerCallbacks){
-      .get_num_rows = prv_rows,
-      .draw_row = prv_draw_row,
-      .select_click = prv_select,
-  });
-  menu_layer_set_normal_colors(s_menu, GColorBlack, GColorWhite);
-  menu_layer_set_highlight_colors(s_menu, PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite),
-                                  GColorBlack);
-  menu_layer_set_click_config_onto_window(s_menu, window);
-  menu_layer_set_selected_index(s_menu, MenuIndex(0, gtg_next_exercise()), MenuRowAlignCenter,
-                                false);
-  layer_add_child(root, menu_layer_get_layer(s_menu));
+  GRect full = layer_get_bounds(root);
+  for (int i = 0; i < 2; i++) {
+    s_pages[i] = layer_create_with_data(full, sizeof(PageData));
+    ((PageData *)layer_get_data(s_pages[i]))->page = s_page;
+    layer_set_update_proc(s_pages[i], prv_update_page);
+    layer_set_hidden(s_pages[i], i != 0);
+    layer_add_child(root, s_pages[i]);
+  }
+  s_front = 0;
+  s_overlay = layer_create(full);
+  layer_set_update_proc(s_overlay, prv_update_overlay);
+  layer_add_child(root, s_overlay);
+  s_elapsed = 0;
+  s_timer = app_timer_register(FRAME_MS, prv_frame, NULL);
+}
+
+static void prv_appear(Window *window) {
+  if (!s_timer) {
+    s_timer = app_timer_register(FRAME_MS, prv_frame, NULL);
+  }
+}
+
+static void prv_disappear(Window *window) {
+  if (s_timer) {
+    app_timer_cancel(s_timer);
+    s_timer = NULL;
+  }
 }
 
 static void prv_unload(Window *window) {
-  menu_layer_destroy(s_menu);
+  if (s_timer) {
+    app_timer_cancel(s_timer);
+    s_timer = NULL;
+  }
+  if (s_anim) {
+    animation_unschedule(s_anim);
+    s_anim = NULL;
+  }
+  layer_destroy(s_pages[0]);
+  layer_destroy(s_pages[1]);
+  layer_destroy(s_overlay);
   window_destroy(s_window);
   s_window = NULL;
 }
 
 void choose_window_push(void) {
+  s_page = gtg_next_exercise();
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
+  window_set_click_config_provider(s_window, prv_click_config);
   window_set_window_handlers(s_window, (WindowHandlers){
       .load = prv_load,
+      .appear = prv_appear,
+      .disappear = prv_disappear,
       .unload = prv_unload,
   });
   window_stack_push(s_window, true);

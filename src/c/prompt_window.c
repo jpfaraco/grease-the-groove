@@ -97,9 +97,14 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
   gtg_roll_week(now);
   persist_write_int(GTG_KEY_DONE_TODAY, gtg_read(GTG_KEY_DONE_TODAY, 0) + 1);
   persist_write_int(GTG_KEY_REPS_TODAY, gtg_read(GTG_KEY_REPS_TODAY, 0) + counted);
+  gtg_add_reps(s_exercise, counted);
   persist_write_int(GTG_KEY_WEEK_DONE, gtg_read(GTG_KEY_WEEK_DONE, 0) + 1);
   if (!s_manual) {
     persist_write_int(GTG_KEY_PENDING, 0);
+  } else {
+    // An ad hoc set counts as a nudge done for spacing: the next nudge waits the minimum gap.
+    // It does not use up the daily nudge limit.
+    persist_write_int(GTG_KEY_LAST_PROMPT, (int32_t)now);
   }
 
   prv_adjust(counted, slowdown_pct);

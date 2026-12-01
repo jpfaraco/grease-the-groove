@@ -7,6 +7,7 @@
 #define GTG_SIT_MAX_STEPS 30
 #define GTG_PROMPT_TIMEOUT_MS (2 * 60 * 1000)
 #define GTG_HISTORY_DAYS 7
+#define GTG_MONTH_DAYS 42  // six weeks for the month grid
 
 enum {
   GTG_KEY_REPS = 1,
@@ -21,6 +22,9 @@ enum {
   GTG_KEY_DAY = 10,
   GTG_KEY_HISTORY = 11,
   GTG_KEY_REPS_TODAY = 12,
+  GTG_KEY_TODAY_EX = 13,      // int16[5]: reps today per exercise
+  GTG_KEY_WEEK_EX = 14,       // int16[7][5]: reps per exercise, [0] = yesterday
+  GTG_KEY_MONTH_TOTAL = 15,   // int16[42]: total reps per day, [0] = yesterday
   GTG_KEY_PAUSED = 20,
   GTG_KEY_EXERCISE = 21,
   GTG_KEY_START_HOUR = 22,
@@ -115,6 +119,38 @@ static inline void gtg_read_history(int16_t history[GTG_HISTORY_DAYS]) {
   }
 }
 
+static inline void gtg_read_array(uint32_t key, int16_t *out, int count) {
+  memset(out, 0, sizeof(int16_t) * count);
+  if (persist_exists(key)) {
+    persist_read_data(key, out, sizeof(int16_t) * count);
+  }
+}
+
+static inline void gtg_add_reps(int exercise, int reps) {
+  int16_t today[GTG_EXERCISE_COUNT];
+  gtg_read_array(GTG_KEY_TODAY_EX, today, GTG_EXERCISE_COUNT);
+  today[exercise] += reps;
+  persist_write_data(GTG_KEY_TODAY_EX, today, sizeof(today));
+}
+
+// Shifts a per-day array (rows of `stride` values, row 0 = yesterday) by `gap` days and puts
+// `yesterday` (stride values, the day that just ended) at row gap - 1.
+static inline void gtg_shift_days(uint32_t key, int days, int stride, int gap,
+                                  const int16_t *ended) {
+  static int16_t buf[GTG_MONTH_DAYS * 1 > GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT
+                         ? GTG_MONTH_DAYS
+                         : GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT];
+  int n = days * stride;
+  gtg_read_array(key, buf, n);
+  for (int i = n - 1; i >= 0; i--) {
+    buf[i] = i - gap * stride >= 0 ? buf[i - gap * stride] : 0;
+  }
+  if (ended && gap - 1 < days) {
+    memcpy(&buf[(gap - 1) * stride], ended, sizeof(int16_t) * stride);
+  }
+  persist_write_data(key, buf, sizeof(int16_t) * n);
+}
+
 // Moves today's count into the history and resets the daily counters when the day changes.
 static inline void gtg_roll_day(time_t now) {
   int32_t today = gtg_day_num(now);
@@ -141,6 +177,19 @@ static inline void gtg_roll_day(time_t now) {
     shifted[gap - 1] = (int16_t)gtg_read(GTG_KEY_DONE_TODAY, 0);
   }
   persist_write_data(GTG_KEY_HISTORY, shifted, sizeof(shifted));
+  if (gap > 0) {
+    int16_t ended[GTG_EXERCISE_COUNT];
+    gtg_read_array(GTG_KEY_TODAY_EX, ended, GTG_EXERCISE_COUNT);
+    int16_t total = 0;
+    for (int i = 0; i < GTG_EXERCISE_COUNT; i++) {
+      total += ended[i];
+    }
+    bool had_day = persist_exists(GTG_KEY_DAY);
+    gtg_shift_days(GTG_KEY_WEEK_EX, GTG_HISTORY_DAYS, GTG_EXERCISE_COUNT, gap, had_day ? ended : NULL);
+    gtg_shift_days(GTG_KEY_MONTH_TOTAL, GTG_MONTH_DAYS, 1, gap, had_day ? &total : NULL);
+    memset(ended, 0, sizeof(ended));
+    persist_write_data(GTG_KEY_TODAY_EX, ended, sizeof(ended));
+  }
   persist_write_int(GTG_KEY_DAY, today);
   persist_write_int(GTG_KEY_DONE_TODAY, 0);
   persist_write_int(GTG_KEY_REPS_TODAY, 0);
