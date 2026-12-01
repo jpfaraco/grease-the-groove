@@ -1,7 +1,7 @@
 {
   "name": "grease-the-groove",
   "author": "jpfaraco",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "keywords": [
     "pebble-app"
   ],
@@ -27,7 +27,9 @@
       "EndHour",
       "SitMinutes",
       "MaxPerDay",
-      "GapMinutes"
+      "GapMinutes",
+      "Backup",
+      "Restore"
     ],
     "resources": {
       "media": [

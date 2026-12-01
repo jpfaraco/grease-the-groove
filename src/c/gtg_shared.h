@@ -36,6 +36,7 @@ enum {
   GTG_KEY_NEXT_EXERCISE = 28,
   GTG_KEY_REPS_BASE = 30,     // + exercise index: reps per set for that exercise
   GTG_KEY_EASY_BASE = 40,     // + exercise index: easy sets in a row
+  GTG_KEY_HAS_DATA = 50,      // set after the first set or a restore: storage is not fresh
 };
 
 static const char *const GTG_EXERCISES[] = {"push-ups", "squats", "sit-ups", "pull-ups", "dips"};

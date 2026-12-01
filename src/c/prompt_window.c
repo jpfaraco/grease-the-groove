@@ -142,6 +142,8 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
   if (s_exercise == gtg_next_exercise()) {
     gtg_advance_exercise();
   }
+  persist_write_int(GTG_KEY_HAS_DATA, 1);
+  phone_sync_backup();
   APP_LOG(APP_LOG_LEVEL_INFO, "N,%s,%d,%d,%d,%d,%d,%d", GTG_EXERCISES[s_exercise], (int)s_target,
           counted, slowdown_pct, median_ms, s_by_button ? 1 : 0, s_test ? 1 : 0);
 

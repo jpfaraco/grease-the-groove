@@ -18,3 +18,4 @@ Window *home_window_get(void);
 void choose_window_push_page(int page);
 #endif
 void phone_sync_init(void);
+void phone_sync_backup(void);
