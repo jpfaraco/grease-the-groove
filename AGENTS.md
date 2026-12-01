@@ -159,9 +159,13 @@ pebble emu-button click up --repeat 3 --interval 100
 
 - Only `emery` (Pebble Time 2) is targeted. Health capability is declared in package.json.
 - `worker_src/c/grease-the-groove_worker.c`: background worker. Ticks every minute, decides whether to prompt, writes state to persistent storage and calls `worker_launch_app()`.
-- `src/c/grease-the-groove.c`: entry point. Worker launch (or a pending prompt) opens `prompt_window.c`, a manual launch opens `home_window.c`.
-- `src/c/prompt_window.c`: the nudge. Up = done, Down = not now, closes itself after 2 min.
-- `src/c/home_window.c`: today, 7-day chart, week total, current rules. Select opens `settings_window.c` (MenuLayer), numeric rows open `picker_window.c`.
-- `src/c/gtg_shared.h`: persistent storage keys, setting defaults (`gtg_setting`), day and week rollover, 7-day history. Shared by both tasks (they share the same storage).
+- `src/c/grease-the-groove.c`: entry point. Worker launch (or a pending nudge) opens `prompt_window.c`, a manual launch opens `home_window.c`.
+- `src/c/prompt_window.c`: the nudge and the set (offer, position, live count, ask if nothing counted, result) and the per-exercise reps adjustment.
+- `src/c/repcount.c`: rep counter (no Pebble deps). Test it on a computer with `tools/repcount_test.c`.
+- `src/c/figure.c`: animated stick figures per exercise.
+- `src/c/home_window.c`: today, 7-day chart, next nudge. Down/Select opens `choose_window.c` ("set now").
+- `src/c/phone_sync.c` + `src/pkjs/`: settings come only from the Clay page on the phone.
+- `src/c/calib_window.c`: Sensor test, only in `GTG_DEV=1` builds.
+- `src/c/gtg_shared.h`: persistent storage keys, defaults, rotation, day and week rollover, 7-day history. Shared by app and worker.
 - Real watch screenshots work over the dev connection: `pebble screenshot --phone <ip> --no-open shot.png`.
 - The project tracker is the Linear project "Grease the Groove".

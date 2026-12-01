@@ -115,12 +115,12 @@ static void prv_update(Layer *layer, GContext *ctx) {
   }
   prv_draw_text(ctx, status_buf, FONT_KEY_GOTHIC_14, GRect(0, h - 44, w, 18), GTextAlignmentCenter,
                 GColorLightGray);
-  prv_draw_text(ctx, "settings ›", FONT_KEY_GOTHIC_14_BOLD, GRect(0, h - 24, w - 6, 18),
+  prv_draw_text(ctx, "set now ›", FONT_KEY_GOTHIC_14_BOLD, GRect(0, h - 24, w - 6, 18),
                 GTextAlignmentRight, PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite));
 }
 
 static void prv_select(ClickRecognizerRef recognizer, void *context) {
-  settings_window_push();
+  choose_window_push();
 }
 
 static void prv_click_config(void *context) {

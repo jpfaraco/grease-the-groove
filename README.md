@@ -9,8 +9,10 @@ A Pebble Time 2 app that nudges you to do a small set of push-ups when you have 
 - The screen shows the number of push-ups. Up = done, Down = not now. No answer in 2 minutes counts as not now.
 - At most 6 prompts a day, at least 60 minutes apart.
 - Each Monday the number goes up by one if you did more than half of last week's prompts.
-- The prompt screen only appears when the worker calls it. Opening the app from the menu shows today's sets and reps, a 7-day chart, this week's total and the current rules.
-- Down (or Select) on that screen opens settings (also on the phone: Pebble app > Apps > Grease the Groove > gear, a Clay page synced both ways): nudges on or paused, exercise, reps per set, start and end hour, minutes still, max nudges a day, min time between nudges. Settings are saved on the watch and the worker reads them every minute.
+- Nudges come from the worker only. The nudge shows the exercise with an animated figure: Up starts, Down skips. After 4 s to get in position the watch counts reps live and ends the set when the movement stops (or on a button). If it counted nothing it asks how many.
+- Reps adjust per exercise from the pace the watch sees. Each exercise starts untested and its first nudge is a test set; sets are half of it.
+- Opening the app shows today's sets and reps, a 7-day chart, this week's total and the next nudge. Down (or Select) opens "set now": pick any exercise and do a set.
+- All settings are on the phone: Pebble app > Apps > Grease the Groove > gear (nudges on/off, exercises in the rotation, hours, minutes still, max a day, min gap). The phone is the source of truth.
 
 ## Requirements
 

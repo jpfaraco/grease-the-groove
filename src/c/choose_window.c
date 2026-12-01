@@ -6,13 +6,23 @@
 static Window *s_window;
 static MenuLayer *s_menu;
 
+#ifdef GTG_DEV
+#define EXTRA_ROWS 1
+#else
+#define EXTRA_ROWS 0
+#endif
+
 static uint16_t prv_rows(MenuLayer *menu, uint16_t section, void *context) {
-  return GTG_EXERCISE_COUNT;
+  return GTG_EXERCISE_COUNT + EXTRA_ROWS;
 }
 
 static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, void *context) {
   static char sub[32];
   int e = index->row;
+  if (e >= GTG_EXERCISE_COUNT) {
+    menu_cell_basic_draw(ctx, cell, "Sensor test", "record a set (dev)", NULL);
+    return;
+  }
   int32_t reps = gtg_reps(e);
   bool on = gtg_enabled() & (1 << e);
   if (reps) {
@@ -24,6 +34,10 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
 }
 
 static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
+  if (index->row >= GTG_EXERCISE_COUNT) {
+    calib_window_push();
+    return;
+  }
   prompt_window_push_exercise(index->row);
 }
 

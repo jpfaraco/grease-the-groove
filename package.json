@@ -27,8 +27,7 @@
       "EndHour",
       "SitMinutes",
       "MaxPerDay",
-      "GapMinutes",
-      "Request"
+      "GapMinutes"
     ],
     "resources": {
       "media": []

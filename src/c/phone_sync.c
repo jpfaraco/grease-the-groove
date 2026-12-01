@@ -1,9 +1,8 @@
 #include "windows.h"
 #include "gtg_shared.h"
 
-// Settings sync with the Clay page in the Pebble phone app.
-// Phone -> watch: the page's values when João saves. Watch -> phone: current values when the
-// phone JS starts (it sends Request), so the page shows what is on the watch.
+// Settings come only from the Clay page in the Pebble phone app. The phone is the source of
+// truth: when João saves, the values arrive here and are stored on the watch.
 
 static int32_t prv_int(const Tuple *t) {
   if (t->type == TUPLE_CSTRING) {
@@ -20,24 +19,6 @@ static int32_t prv_clamp(int32_t v, int32_t lo, int32_t hi) {
   return v < lo ? lo : (v > hi ? hi : v);
 }
 
-void phone_sync_push(void) {
-  DictionaryIterator *out;
-  if (app_message_outbox_begin(&out) != APP_MSG_OK) {
-    return;
-  }
-  dict_write_int32(out, MESSAGE_KEY_NudgesOn, gtg_read(GTG_KEY_PAUSED, 0) ? 0 : 1);
-  int32_t mask = gtg_enabled();
-  for (int i = 0; i < GTG_EXERCISE_COUNT; i++) {
-    dict_write_int32(out, MESSAGE_KEY_Exercises + i, (mask >> i) & 1);
-  }
-  dict_write_int32(out, MESSAGE_KEY_StartHour, gtg_setting(GTG_KEY_START_HOUR));
-  dict_write_int32(out, MESSAGE_KEY_EndHour, gtg_setting(GTG_KEY_END_HOUR));
-  dict_write_int32(out, MESSAGE_KEY_SitMinutes, gtg_setting(GTG_KEY_SIT_MINUTES));
-  dict_write_int32(out, MESSAGE_KEY_MaxPerDay, gtg_setting(GTG_KEY_MAX_PER_DAY));
-  dict_write_int32(out, MESSAGE_KEY_GapMinutes, gtg_setting(GTG_KEY_GAP_MINUTES));
-  app_message_outbox_send();
-}
-
 static void prv_store(DictionaryIterator *iter, uint32_t message_key, uint32_t persist_key,
                       int32_t lo, int32_t hi) {
   Tuple *t = dict_find(iter, message_key);
@@ -47,10 +28,6 @@ static void prv_store(DictionaryIterator *iter, uint32_t message_key, uint32_t p
 }
 
 static void prv_inbox(DictionaryIterator *iter, void *context) {
-  if (dict_find(iter, MESSAGE_KEY_Request)) {
-    phone_sync_push();
-    return;
-  }
   Tuple *on = dict_find(iter, MESSAGE_KEY_NudgesOn);
   if (on) {
     persist_write_int(GTG_KEY_PAUSED, prv_int(on) ? 0 : 1);
@@ -73,7 +50,6 @@ static void prv_inbox(DictionaryIterator *iter, void *context) {
   prv_store(iter, MESSAGE_KEY_MaxPerDay, GTG_KEY_MAX_PER_DAY, 1, 12);
   prv_store(iter, MESSAGE_KEY_GapMinutes, GTG_KEY_GAP_MINUTES, 30, 180);
   home_window_refresh();
-  settings_window_refresh();
   vibes_short_pulse();
 }
 
