@@ -33,6 +33,7 @@ static int s_counted;
 static bool s_test;
 static int32_t s_ask;
 static bool s_by_button;
+static bool s_target_buzzed;
 static bool s_manual;  // opened from "Do a set now", not by the worker
 static char s_result_line[48];
 static char s_result_sub[48];
@@ -164,6 +165,7 @@ static void prv_frame(void *data) {
       if (s_elapsed >= POSITION_MS) {
         s_state = P_COUNTING;
         s_elapsed = 0;
+        s_target_buzzed = false;
         s_go_ms = now;
         repcount_init(&s_rc);
         vibes_short_pulse();
@@ -171,7 +173,13 @@ static void prv_frame(void *data) {
       break;
     case P_COUNTING: {
       uint32_t t = (uint32_t)(now - s_go_ms);
-      bool has_reps = repcount_live(&s_rc) > 0;
+      int live = repcount_live(&s_rc);
+      bool has_reps = live > 0;
+      // Don't make me think: buzz when the target is reached, so there is nothing to count.
+      if (!s_test && !s_target_buzzed && live >= s_target) {
+        s_target_buzzed = true;
+        vibes_double_pulse();
+      }
       if ((has_reps && repcount_idle_ms(&s_rc, t) >= IDLE_END_MS) ||
           (!has_reps && t >= NO_REPS_END_MS) || t >= MAX_SET_MS) {
         prv_finish(false);
@@ -246,8 +254,9 @@ static void prv_update(Layer *layer, GContext *ctx) {
         snprintf(buf, sizeof(buf), "of %d %s", (int)s_target, GTG_EXERCISES[s_exercise]);
       }
       prv_text(ctx, buf, FONT_KEY_GOTHIC_24_BOLD, GRect(0, 104, w, 30), GColorWhite);
-      prv_text(ctx, "stops by itself when you do", FONT_KEY_GOTHIC_18, GRect(10, 140, w - 20, 44),
-               GColorLightGray);
+      prv_text(ctx, s_test ? "stops by itself when you do"
+                           : (s_target_buzzed ? "that's it, you can stop" : "it buzzes when you're there"),
+               FONT_KEY_GOTHIC_18, GRect(10, 140, w - 20, 44), GColorLightGray);
       prv_hint(ctx, "done", GRect(0, 2, w - 6, 24));
       break;
     }
