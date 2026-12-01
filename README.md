@@ -41,3 +41,13 @@ pebble install --phone <phone-ip>   # phone app: Settings > Phone > Connectivity
 The emulator needs glibc 2.38+ (Ubuntu 24.04 or newer). It does not run on the Raspberry Pi (Debian 12), but building and installing to the watch do.
 
 See `AGENTS.md` for SDK notes.
+
+## Release
+
+Pushing to the `release` branch publishes to the Pebble appstore through `.github/workflows/publish.yml` (GitHub OIDC, no stored credentials). Bump `version` in `package.json` on `main`, then:
+
+```sh
+git push origin main:release
+```
+
+The store rejects runs from any other workflow file or branch.

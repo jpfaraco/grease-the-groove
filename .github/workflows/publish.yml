@@ -1,0 +1,53 @@
+name: Publish to the Pebble appstore
+
+# Every push to the release branch publishes the version in package.json.
+# Bump "version" in package.json on main first, then merge main into release.
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Built in a job without id-token, so dependencies can never mint a store token.
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install Pebble SDK
+        run: |
+          uv tool install pebble-tool --python 3.13
+          pebble sdk install latest
+      - name: Build
+        run: pebble build
+      - id: version
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: pbw, path: build/grease-the-groove.pbw, if-no-files-found: error }
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: pbw }
+      - name: Upload release
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://appstore-api.repebble.com" | jq -r .value)
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            --form-string "version=$VERSION" -F "pbwFile=@grease-the-groove.pbw" --form-string isPublished=true \
+            https://appstore-api.repebble.com/api/dashboard/apps/8139c08f227b40329a069408/releases
