@@ -2,6 +2,13 @@
 
 A Pebble Time 2 app that nudges you to do a small set of push-ups when you have been sitting for a while. Built on the "grease the groove" method (frequent, easy sets well below your max, never to failure) and BJ Fogg's behavior model (tiny behavior, well-timed prompt, small celebration).
 
+## Principles
+
+- **Set and forget.** Configure once on the phone. After that the app finds the moment, picks the exercise and sizes the set by itself.
+- **Don't make me think.** At the moment of a set there is one decision at most (start or not now). Counting, ending the set and adjusting reps are the watch's job.
+
+Any new feature has to pass both.
+
 ## How it works
 
 - A background worker checks your step count every minute.

@@ -155,6 +155,11 @@ pebble emu-button click up --repeat 3 --interval 100
 ## AI Code Review Guidelines
 
 - Once you think you've fulfilled the user's request, ask yourself if you see any issues with the current screenshot, and if there are any differences between the screenshot and the reference image or the user's description. If so, fix them.
+## Product principles (from João, 2026-11-30)
+
+- Set and forget: settings only on the phone, everything else automatic.
+- Don't make me think: during a set, at most one decision. If a feature needs the user to judge, count or remember something, find a way for the watch to do it.
+
 ## This app
 
 - Only `emery` (Pebble Time 2) is targeted. Health capability is declared in package.json.
