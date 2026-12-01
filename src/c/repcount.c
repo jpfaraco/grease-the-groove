@@ -248,6 +248,37 @@ RepResult repcount_result(const RepCounter *rc) {
       }
     }
   }
+  // Then drop edge peaks whose gap to the next one is far off the median gap: getting into
+  // position before the first rep, getting up after the last one.
+  if (hi - lo >= 4) {
+    static uint16_t gaps[RC_MAX_PEAKS];
+    int m = hi - lo - 1;
+    for (int i = 0; i < m; i++) {
+      gaps[i] = pk[lo + i + 1] - pk[lo + i];
+    }
+    for (int i = 1; i < m; i++) {
+      uint16_t v = gaps[i];
+      int j = i - 1;
+      while (j >= 0 && gaps[j] > v) {
+        gaps[j + 1] = gaps[j];
+        j--;
+      }
+      gaps[j + 1] = v;
+    }
+    float med_gap = gaps[m / 2];
+    for (int pass = 0; pass < 3 && hi - lo > 3; pass++) {
+      float last = pk[hi - 1] - pk[hi - 2];
+      if (last > med_gap * 1.6f || last < med_gap * 0.5f) {
+        hi--;
+      }
+    }
+    for (int pass = 0; pass < 2 && hi - lo > 3; pass++) {
+      float first = pk[lo + 1] - pk[lo];
+      if (first > med_gap * 1.6f || first < med_gap * 0.5f) {
+        lo++;
+      }
+    }
+  }
   r.reps = hi - lo;
 
   int intervals = r.reps - 1;

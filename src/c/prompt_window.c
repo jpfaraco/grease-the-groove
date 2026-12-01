@@ -13,6 +13,7 @@ typedef enum { P_OFFER, P_POSITION, P_COUNTING, P_ASK, P_RESULT } PromptState;
 #define FRAME_MS 50
 #define POSITION_MS 4000
 #define IDLE_END_MS 4000
+#define IDLE_END_AFTER_TARGET_MS 2000
 #define NO_REPS_END_MS 30000
 #define MAX_SET_MS 150000
 #define SLOW_PCT 120
@@ -36,7 +37,7 @@ static bool s_by_button;
 static bool s_target_buzzed;
 static bool s_manual;  // opened from "Do a set now", not by the worker
 static char s_result_line[48];
-static char s_result_sub[48];
+static char s_result_sub[64];
 
 static uint64_t prv_now_ms(void) {
   time_t s;
@@ -52,6 +53,17 @@ static void prv_accel(AccelData *data, uint32_t n) {
   for (uint32_t i = 0; i < n; i++) {
     repcount_add(&s_rc, data[i].x, data[i].y, data[i].z, (uint32_t)(data[i].timestamp - s_go_ms));
   }
+#ifdef GTG_DEV
+  // Same format as the Sensor test, so real sets can be replayed in tools/repcount_test.c.
+  static uint32_t seq;
+  static char line[160];
+  int len = snprintf(line, sizeof(line), "A,%lu,%d", (unsigned long)seq++,
+                     (int)(data[0].timestamp - s_go_ms));
+  for (uint32_t i = 0; i < n && len < (int)sizeof(line) - 24; i++) {
+    len += snprintf(line + len, sizeof(line) - len, ",%d,%d,%d", data[i].x, data[i].y, data[i].z);
+  }
+  APP_LOG(APP_LOG_LEVEL_INFO, "%s", line);
+#endif
 }
 
 static void prv_stop_accel(void) {
@@ -66,29 +78,43 @@ static void prv_exit(void) {
   }
 }
 
+typedef enum { WHY_TEST, WHY_FEWER, WHY_SLOWED, WHY_EASY_UP, WHY_EASY, WHY_SAME } Why;
+
 // Updates the reps for this exercise from the set the watch just saw. A test set sets them to
-// half of what João did. A normal set goes down one when he did fewer than asked or slowed down
-// by SLOW_PCT at the end, and up one after EASY_SETS_TO_ADD easy sets in a row.
-static void prv_adjust(int counted, int slowdown_pct) {
+// half of what João did. A normal set goes down one when he clearly did fewer than asked (the
+// counter can be off by one) or slowed down by SLOW_PCT at the end, and up one after
+// EASY_SETS_TO_ADD easy sets in a row. Returns the reason, shown on the result screen.
+static Why prv_adjust(int counted, int slowdown_pct, int32_t *easy_out) {
+  Why why = WHY_SAME;
   int32_t reps = s_target;
   int32_t easy = gtg_read(GTG_KEY_EASY_BASE + s_exercise, 0);
   if (s_test) {
     reps = counted > 1 ? (counted + 1) / 2 : 1;
     easy = 0;
-  } else if (counted < s_target || slowdown_pct >= SLOW_PCT) {
+    why = WHY_TEST;
+  } else if (counted + 1 < s_target) {
     reps = reps > 1 ? reps - 1 : 1;
     easy = 0;
+    why = WHY_FEWER;
+  } else if (slowdown_pct >= SLOW_PCT) {
+    reps = reps > 1 ? reps - 1 : 1;
+    easy = 0;
+    why = WHY_SLOWED;
   } else if (slowdown_pct <= EASY_PCT) {
     easy++;
+    why = WHY_EASY;
     if (easy >= EASY_SETS_TO_ADD) {
       reps = reps < GTG_MAX_REPS ? reps + 1 : reps;
       easy = 0;
+      why = WHY_EASY_UP;
     }
   } else {
     easy = 0;
   }
   persist_write_int(GTG_KEY_REPS_BASE + s_exercise, reps);
   persist_write_int(GTG_KEY_EASY_BASE + s_exercise, easy);
+  *easy_out = easy;
+  return why;
 }
 
 static void prv_record(int counted, int slowdown_pct, int median_ms) {
@@ -108,7 +134,8 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
     persist_write_int(GTG_KEY_LAST_PROMPT, (int32_t)now);
   }
 
-  prv_adjust(counted, slowdown_pct);
+  int32_t easy = 0;
+  Why why = prv_adjust(counted, slowdown_pct, &easy);
   if (s_exercise == gtg_next_exercise()) {
     gtg_advance_exercise();
   }
@@ -120,12 +147,27 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
 
   snprintf(s_result_line, sizeof(s_result_line), "Nice. %d %s", counted, GTG_EXERCISES[s_exercise]);
   int32_t next = gtg_reps(s_exercise);
-  if (s_test) {
-    snprintf(s_result_sub, sizeof(s_result_sub), "Your sets: %d", (int)next);
-  } else if (next != s_target) {
-    snprintf(s_result_sub, sizeof(s_result_sub), "Next time: %d", (int)next);
-  } else {
-    s_result_sub[0] = '\0';
+  switch (why) {
+    case WHY_TEST:
+      snprintf(s_result_sub, sizeof(s_result_sub), "Your sets will be %d, half of this", (int)next);
+      break;
+    case WHY_FEWER:
+      snprintf(s_result_sub, sizeof(s_result_sub), "%d of %d, so next time %d", counted, (int)s_target,
+               (int)next);
+      break;
+    case WHY_SLOWED:
+      snprintf(s_result_sub, sizeof(s_result_sub), "You slowed down at the end, next time %d", (int)next);
+      break;
+    case WHY_EASY_UP:
+      snprintf(s_result_sub, sizeof(s_result_sub), "Easy three times in a row, next time %d", (int)next);
+      break;
+    case WHY_EASY:
+      snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. %d more like this for +1",
+               (int)(EASY_SETS_TO_ADD - easy));
+      break;
+    default:
+      s_result_sub[0] = '\0';
+      break;
   }
   s_state = P_RESULT;
   s_elapsed = 0;
@@ -133,6 +175,9 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
 
 static void prv_finish(bool by_button) {
   prv_stop_accel();
+#ifdef GTG_DEV
+  APP_LOG(APP_LOG_LEVEL_INFO, "E,%d", (int)(prv_now_ms() - s_go_ms));
+#endif
   s_by_button = by_button;
   RepResult r = repcount_result(&s_rc);
   if (r.reps == 0) {
@@ -168,6 +213,10 @@ static void prv_frame(void *data) {
         s_target_buzzed = false;
         s_go_ms = now;
         repcount_init(&s_rc);
+#ifdef GTG_DEV
+        APP_LOG(APP_LOG_LEVEL_INFO, "S,%s,0", GTG_EXERCISES[s_exercise]);
+        APP_LOG(APP_LOG_LEVEL_INFO, "G,0");
+#endif
         vibes_short_pulse();
       }
       break;
@@ -180,7 +229,9 @@ static void prv_frame(void *data) {
         s_target_buzzed = true;
         vibes_double_pulse();
       }
-      if ((has_reps && repcount_idle_ms(&s_rc, t) >= IDLE_END_MS) ||
+      // After the target buzz, end sooner so getting up is not counted as reps.
+      uint32_t idle_end = s_target_buzzed ? IDLE_END_AFTER_TARGET_MS : IDLE_END_MS;
+      if ((has_reps && repcount_idle_ms(&s_rc, t) >= idle_end) ||
           (!has_reps && t >= NO_REPS_END_MS) || t >= MAX_SET_MS) {
         prv_finish(false);
       }
@@ -192,7 +243,7 @@ static void prv_frame(void *data) {
       }
       break;
     case P_RESULT:
-      if (s_elapsed >= 2500) {
+      if (s_elapsed >= 4500) {
         prv_exit();
         return;
       }
@@ -270,8 +321,8 @@ static void prv_update(Layer *layer, GContext *ctx) {
                GRect(10, 150, w - 20, 44), GColorLightGray);
       break;
     case P_RESULT:
-      prv_text(ctx, s_result_line, FONT_KEY_GOTHIC_28_BOLD, GRect(6, 70, w - 12, 64), GColorWhite);
-      prv_text(ctx, s_result_sub, FONT_KEY_GOTHIC_18, GRect(0, 136, w, 24), GColorLightGray);
+      prv_text(ctx, s_result_line, FONT_KEY_GOTHIC_28_BOLD, GRect(6, 56, w - 12, 64), GColorWhite);
+      prv_text(ctx, s_result_sub, FONT_KEY_GOTHIC_18, GRect(12, 128, w - 24, 48), GColorLightGray);
       break;
   }
 }
