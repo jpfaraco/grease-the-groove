@@ -435,3 +435,23 @@ void home_window_push(void) {
   });
   window_stack_push(s_window, true);
 }
+
+#ifdef GTG_DEV
+Window *home_window_get(void) {
+  return s_window;
+}
+
+// Store tour: jump to a view without the slide.
+void home_window_set_view(int view) {
+  if (!s_window) {
+    return;
+  }
+  GRect full = layer_get_bounds(window_get_root_layer(s_window));
+  s_view = (View)view;
+  for (int i = 0; i < VIEW_COUNT; i++) {
+    layer_set_frame(s_views[i], full);
+    layer_set_hidden(s_views[i], i != view);
+  }
+  prv_refresh_all();
+}
+#endif

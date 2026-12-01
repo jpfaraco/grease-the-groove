@@ -10,4 +10,10 @@ void home_window_push(void);
 void home_window_refresh(void);
 void choose_window_push(void);
 void calib_window_push(void);
+#ifdef GTG_DEV
+void prompt_window_push_demo(int stage);
+void home_window_set_view(int view);
+Window *home_window_get(void);
+void choose_window_push_page(int page);
+#endif
 void phone_sync_init(void);

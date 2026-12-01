@@ -31,7 +31,7 @@ static int s_page;
 static uint32_t s_elapsed;
 
 #ifdef GTG_DEV
-#define EXTRA_PAGES 3
+#define EXTRA_PAGES 4
 
 // Dev only: fills the history with plausible data so the week and month views can be seen.
 static void prv_fill_demo(void) {
@@ -133,8 +133,10 @@ static void prv_update_page(Layer *layer, GContext *ctx) {
     prv_text(ctx, status, FONT_KEY_GOTHIC_18_BOLD, GRect(0, h - 26, w, 24), accent);
   } else {
 #ifdef GTG_DEV
-    static const char *const DEV_TITLES[] = {"Sensor test", "Fill demo data", "Clear history"};
-    static const char *const DEV_SUBS[] = {"record a set", "6 weeks of fake sets", "erase all days"};
+    static const char *const DEV_TITLES[] = {"Sensor test", "Fill demo data", "Clear history",
+                                             "Store tour"};
+    static const char *const DEV_SUBS[] = {"record a set", "6 weeks of fake sets", "erase all days",
+                                           "every screen for 20 s, for store shots"};
     int i = page - GTG_EXERCISE_COUNT;
     prv_text(ctx, "dev", FONT_KEY_GOTHIC_18, GRect(0, 40, w, 24), GColorDarkGray);
     prv_text(ctx, DEV_TITLES[i], FONT_KEY_GOTHIC_28_BOLD, GRect(0, 80, w, 34), GColorWhite);
@@ -210,6 +212,61 @@ static void prv_down(ClickRecognizerRef recognizer, void *context) {
   prv_go((s_page + 1) % PAGES, true);
 }
 
+#ifdef GTG_DEV
+// Store tour: loads demo data, shows each screen for TOUR_STEP_MS so screenshots can be taken over
+// the developer connection, then puts João's real data back.
+#define TOUR_STEP_MS 20000
+#define TOUR_STEPS 7
+static AppTimer *s_tour_timer;
+static int s_tour_step;
+static int16_t s_saved_week[GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT];
+static int16_t s_saved_month[GTG_MONTH_DAYS];
+static int16_t s_saved_today[GTG_EXERCISE_COUNT];
+static int32_t s_saved_done;
+
+static void prv_back_to_home(void) {
+  Window *home = home_window_get();
+  while (window_stack_get_top_window() && window_stack_get_top_window() != home) {
+    window_stack_pop(false);
+  }
+}
+
+static void prv_tour_step(void *data) {
+  s_tour_timer = NULL;
+  prv_back_to_home();
+  APP_LOG(APP_LOG_LEVEL_INFO, "TOUR,%d", s_tour_step);
+  switch (s_tour_step) {
+    case 0: home_window_set_view(0); break;
+    case 1: home_window_set_view(1); break;
+    case 2: home_window_set_view(2); break;
+    case 3: home_window_set_view(0); choose_window_push_page(0); break;
+    case 4: prompt_window_push_demo(0); break;
+    case 5: prompt_window_push_demo(1); break;
+    case 6: prompt_window_push_demo(2); break;
+    default:
+      persist_write_data(GTG_KEY_WEEK_EX, s_saved_week, sizeof(s_saved_week));
+      persist_write_data(GTG_KEY_MONTH_TOTAL, s_saved_month, sizeof(s_saved_month));
+      persist_write_data(GTG_KEY_TODAY_EX, s_saved_today, sizeof(s_saved_today));
+      persist_write_int(GTG_KEY_DONE_TODAY, s_saved_done);
+      home_window_set_view(0);
+      vibes_double_pulse();
+      return;
+  }
+  s_tour_step++;
+  s_tour_timer = app_timer_register(TOUR_STEP_MS, prv_tour_step, NULL);
+}
+
+static void prv_start_tour(void) {
+  gtg_read_array(GTG_KEY_WEEK_EX, s_saved_week, GTG_HISTORY_DAYS * GTG_EXERCISE_COUNT);
+  gtg_read_array(GTG_KEY_MONTH_TOTAL, s_saved_month, GTG_MONTH_DAYS);
+  gtg_read_array(GTG_KEY_TODAY_EX, s_saved_today, GTG_EXERCISE_COUNT);
+  s_saved_done = gtg_read(GTG_KEY_DONE_TODAY, 0);
+  prv_fill_demo();
+  s_tour_step = 0;
+  s_tour_timer = app_timer_register(500, prv_tour_step, NULL);
+}
+#endif
+
 static void prv_select(ClickRecognizerRef recognizer, void *context) {
   if (s_page < GTG_EXERCISE_COUNT) {
     prompt_window_push_exercise(s_page);
@@ -222,9 +279,11 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
   } else if (i == 1) {
     prv_fill_demo();
     window_stack_remove(s_window, true);
-  } else {
+  } else if (i == 2) {
     prv_clear_history();
     window_stack_remove(s_window, true);
+  } else {
+    prv_start_tour();
   }
 #endif
 }
@@ -282,8 +341,20 @@ static void prv_unload(Window *window) {
   s_window = NULL;
 }
 
+static void prv_push_at(int page);
+
 void choose_window_push(void) {
-  s_page = gtg_next_exercise();
+  prv_push_at(gtg_next_exercise());
+}
+
+#ifdef GTG_DEV
+void choose_window_push_page(int page) {
+  prv_push_at(page);
+}
+#endif
+
+static void prv_push_at(int page) {
+  s_page = page;
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
   window_set_click_config_provider(s_window, prv_click_config);

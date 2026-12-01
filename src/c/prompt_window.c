@@ -36,6 +36,8 @@ static int32_t s_ask;
 static bool s_by_button;
 static bool s_target_buzzed;
 static bool s_manual;  // opened from "Do a set now", not by the worker
+static bool s_demo;    // dev store tour: a frozen screen, no sensors, nothing saved
+static int s_demo_live;
 static char s_result_line[48];
 static char s_result_sub[64];
 
@@ -194,6 +196,10 @@ static void prv_frame(void *data) {
   s_frame_timer = app_timer_register(FRAME_MS, prv_frame, NULL);
   s_elapsed += FRAME_MS;
   uint64_t now = prv_now_ms();
+  if (s_demo) {
+    layer_mark_dirty(s_canvas);
+    return;
+  }
 
   switch (s_state) {
     case P_OFFER:
@@ -296,7 +302,7 @@ static void prv_update(Layer *layer, GContext *ctx) {
       break;
     }
     case P_COUNTING: {
-      snprintf(buf, sizeof(buf), "%d", repcount_live(&s_rc));
+      snprintf(buf, sizeof(buf), "%d", s_demo ? s_demo_live : repcount_live(&s_rc));
       prv_text(ctx, buf, FONT_KEY_LECO_42_NUMBERS, GRect(0, 50, w, 50),
                PBL_IF_COLOR_ELSE(GColorChromeYellow, GColorWhite));
       if (s_test) {
@@ -403,6 +409,7 @@ void prompt_window_push_exercise(int exercise) {
 }
 
 static void prv_push(int exercise, bool manual) {
+  s_demo = false;
   s_exercise = exercise;
   s_manual = manual;
   s_target = gtg_reps(s_exercise);
@@ -419,3 +426,27 @@ static void prv_push(int exercise, bool manual) {
   window_stack_push(s_window, true);
   vibes_short_pulse();
 }
+
+#ifdef GTG_DEV
+// Store tour: shows one screen of a set (0 offer, 1 counting, 2 result) with sample values.
+void prompt_window_push_demo(int stage) {
+  s_demo = true;
+  s_exercise = 0;
+  s_manual = true;
+  s_target = 8;
+  s_test = false;
+  s_target_buzzed = false;
+  s_demo_live = 5;
+  s_elapsed = 0;
+  s_state = stage == 0 ? P_OFFER : stage == 1 ? P_COUNTING : P_RESULT;
+  snprintf(s_result_line, sizeof(s_result_line), "Nice. 8 push-ups");
+  snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. 2 more like this for +1");
+  s_window = window_create();
+  window_set_background_color(s_window, GColorBlack);
+  window_set_window_handlers(s_window, (WindowHandlers){
+      .load = prv_load,
+      .unload = prv_unload,
+  });
+  window_stack_push(s_window, false);
+}
+#endif
