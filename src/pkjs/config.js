@@ -17,7 +17,7 @@ module.exports = [
         "messageKey": "Exercises",
         "label": "Exercises in the rotation",
         "defaultValue": [true, true, false, false, false],
-        "options": ["Push-ups", "Squats", "Sit-ups", "Pull-ups", "Dips (on a chair)"]
+        "options": ["Push-ups", "Squats", "Sit-ups", "Pull-ups", "Dips"]
       },
       {
         "type": "text",
