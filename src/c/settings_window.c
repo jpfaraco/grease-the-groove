@@ -71,11 +71,7 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
 #endif
     case ROW_TRY:
       title = "Do a set now";
-      if (gtg_reps(gtg_next_exercise())) {
-        snprintf(value, sizeof(value), "%d %s", (int)gtg_reps(gtg_next_exercise()), gtg_exercise_name());
-      } else {
-        snprintf(value, sizeof(value), "%s test set", gtg_exercise_name());
-      }
+      snprintf(value, sizeof(value), "Pick an exercise");
       break;
   }
   menu_cell_basic_draw(ctx, cell, title, value, NULL);
@@ -110,7 +106,7 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
       break;
 #endif
     case ROW_TRY:
-      prompt_window_push();
+      choose_window_push();
       break;
   }
   menu_layer_reload_data(menu);

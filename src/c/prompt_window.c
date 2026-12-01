@@ -33,6 +33,7 @@ static int s_counted;
 static bool s_test;
 static int32_t s_ask;
 static bool s_by_button;
+static bool s_manual;  // opened from "Do a set now", not by the worker
 static char s_result_line[48];
 static char s_result_sub[48];
 
@@ -57,7 +58,11 @@ static void prv_stop_accel(void) {
 }
 
 static void prv_exit(void) {
-  window_stack_pop_all(true);
+  if (s_manual) {
+    window_stack_remove(s_window, true);
+  } else {
+    window_stack_pop_all(true);
+  }
 }
 
 // Updates the reps for this exercise from the set the watch just saw. A test set sets them to
@@ -93,10 +98,14 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
   persist_write_int(GTG_KEY_DONE_TODAY, gtg_read(GTG_KEY_DONE_TODAY, 0) + 1);
   persist_write_int(GTG_KEY_REPS_TODAY, gtg_read(GTG_KEY_REPS_TODAY, 0) + counted);
   persist_write_int(GTG_KEY_WEEK_DONE, gtg_read(GTG_KEY_WEEK_DONE, 0) + 1);
-  persist_write_int(GTG_KEY_PENDING, 0);
+  if (!s_manual) {
+    persist_write_int(GTG_KEY_PENDING, 0);
+  }
 
   prv_adjust(counted, slowdown_pct);
-  gtg_advance_exercise();
+  if (s_exercise == gtg_next_exercise()) {
+    gtg_advance_exercise();
+  }
   APP_LOG(APP_LOG_LEVEL_INFO, "N,%s,%d,%d,%d,%d,%d,%d", GTG_EXERCISES[s_exercise], (int)s_target,
           counted, slowdown_pct, median_ms, s_by_button ? 1 : 0, s_test ? 1 : 0);
 
@@ -138,8 +147,10 @@ static void prv_frame(void *data) {
   switch (s_state) {
     case P_OFFER:
       if (s_elapsed >= GTG_PROMPT_TIMEOUT_MS) {
-        gtg_advance_exercise();
-        persist_write_int(GTG_KEY_PENDING, 0);
+        if (!s_manual) {
+          gtg_advance_exercise();
+          persist_write_int(GTG_KEY_PENDING, 0);
+        }
         prv_exit();
         return;
       }
@@ -270,8 +281,10 @@ static void prv_up(ClickRecognizerRef recognizer, void *context) {
 
 static void prv_down(ClickRecognizerRef recognizer, void *context) {
   if (s_state == P_OFFER) {
-    gtg_advance_exercise();
-    persist_write_int(GTG_KEY_PENDING, 0);
+    if (!s_manual) {
+      gtg_advance_exercise();
+      persist_write_int(GTG_KEY_PENDING, 0);
+    }
     prv_exit();
   } else if (s_state == P_COUNTING) {
     prv_finish(true);
@@ -314,8 +327,19 @@ static void prv_unload(Window *window) {
   s_window = NULL;
 }
 
+static void prv_push(int exercise, bool manual);
+
 void prompt_window_push(void) {
-  s_exercise = gtg_next_exercise();
+  prv_push(gtg_next_exercise(), false);
+}
+
+void prompt_window_push_exercise(int exercise) {
+  prv_push(exercise, true);
+}
+
+static void prv_push(int exercise, bool manual) {
+  s_exercise = exercise;
+  s_manual = manual;
   s_target = gtg_reps(s_exercise);
   s_test = s_target == 0;
   s_state = P_OFFER;

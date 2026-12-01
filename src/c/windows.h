@@ -2,6 +2,8 @@
 #include <pebble.h>
 
 void prompt_window_push(void);
+void prompt_window_push_exercise(int exercise);
+void choose_window_push(void);
 void home_window_push(void);
 void settings_window_push(void);
 void calib_window_push(void);
