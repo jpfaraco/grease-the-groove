@@ -1,0 +1,1 @@
+Nudges now fire after you sit still. The watch was reading a day-wide step average instead of your last minutes, so it almost never saw you sitting.

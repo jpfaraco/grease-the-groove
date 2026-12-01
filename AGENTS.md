@@ -163,6 +163,7 @@ pebble emu-button click up --repeat 3 --interval 100
 ## This app
 
 - Only `emery` (Pebble Time 2) is targeted. Health capability is declared in package.json.
+- `health_service_sum` over a range shorter than a day returns the day's total spread evenly over it, not the steps in that range. For "steps in the last N minutes" sum `health_service_get_minute_history` (the worker does this).
 - `worker_src/c/grease-the-groove_worker.c`: background worker. Ticks every minute, decides whether to prompt, writes state to persistent storage and calls `worker_launch_app()`.
 - `src/c/grease-the-groove.c`: entry point. Worker launch (or a pending nudge) opens `prompt_window.c`, a manual launch opens `home_window.c`.
 - `src/c/prompt_window.c`: the nudge and the set (offer, position, live count, ask if nothing counted, result) and the per-exercise reps adjustment.
