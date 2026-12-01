@@ -20,7 +20,7 @@ static int32_t prv_clamp(int32_t v, int32_t lo, int32_t hi) {
   return v < lo ? lo : (v > hi ? hi : v);
 }
 
-static void prv_send_settings(void) {
+void phone_sync_push(void) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) != APP_MSG_OK) {
     return;
@@ -48,7 +48,7 @@ static void prv_store(DictionaryIterator *iter, uint32_t message_key, uint32_t p
 
 static void prv_inbox(DictionaryIterator *iter, void *context) {
   if (dict_find(iter, MESSAGE_KEY_Request)) {
-    prv_send_settings();
+    phone_sync_push();
     return;
   }
   Tuple *on = dict_find(iter, MESSAGE_KEY_NudgesOn);

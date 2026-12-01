@@ -11,6 +11,7 @@ void exercise_window_push(void);
 void home_window_refresh(void);
 void settings_window_refresh(void);
 void phone_sync_init(void);
+void phone_sync_push(void);
 
 typedef enum { PICKER_PLAIN, PICKER_HOUR, PICKER_MINUTES } PickerFormat;
 

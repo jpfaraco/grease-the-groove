@@ -110,6 +110,7 @@ static void prv_select(MenuLayer *menu, MenuIndex *index, void *context) {
       break;
   }
   menu_layer_reload_data(menu);
+  phone_sync_push();
 }
 
 static void prv_load(Window *window) {
@@ -129,6 +130,7 @@ static void prv_load(Window *window) {
 
 static void prv_appear(Window *window) {
   menu_layer_reload_data(s_menu);
+  phone_sync_push();
 }
 
 static void prv_unload(Window *window) {

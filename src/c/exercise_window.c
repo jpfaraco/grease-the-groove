@@ -104,6 +104,7 @@ static void prv_select(ClickRecognizerRef recognizer, void *context) {
     return;
   }
   persist_write_int(GTG_KEY_ENABLED, mask);
+  phone_sync_push();
   vibes_short_pulse();
   layer_mark_dirty(s_canvas);
 }
