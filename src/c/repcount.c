@@ -266,6 +266,51 @@ RepResult repcount_result(const RepCounter *rc) {
       gaps[j + 1] = v;
     }
     float med_gap = gaps[m / 2];
+
+    // Weak peaks after a pause at the end (getting up) or before a pause at the start (getting
+    // down): cut them as a block.
+    float med_amp = 0;
+    {
+      static float a2[RC_MAX_PEAKS];
+      int k = hi - lo;
+      for (int i = 0; i < k; i++) {
+        a2[i] = amp[lo + i];
+      }
+      for (int i = 1; i < k; i++) {
+        float v = a2[i];
+        int j = i - 1;
+        while (j >= 0 && a2[j] > v) {
+          a2[j + 1] = a2[j];
+          j--;
+        }
+        a2[j + 1] = v;
+      }
+      med_amp = a2[k / 2];
+    }
+    for (int j = hi - 1; j >= lo + 3; j--) {
+      if (pk[j] - pk[j - 1] > med_gap * 1.5f) {
+        bool weak = true;
+        for (int i = j; i < hi; i++) {
+          weak = weak && amp[i] < med_amp * 0.6f;
+        }
+        if (weak) {
+          hi = j;
+        }
+        break;
+      }
+    }
+    for (int j = lo + 1; j <= hi - 3; j++) {
+      if (pk[j] - pk[j - 1] > med_gap * 1.5f) {
+        bool weak = true;
+        for (int i = lo; i < j; i++) {
+          weak = weak && amp[i] < med_amp * 0.6f;
+        }
+        if (weak) {
+          lo = j;
+        }
+        break;
+      }
+    }
     for (int pass = 0; pass < 3 && hi - lo > 3; pass++) {
       float last = pk[hi - 1] - pk[hi - 2];
       if (last > med_gap * 1.6f || last < med_gap * 0.5f) {

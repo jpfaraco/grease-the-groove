@@ -1,6 +1,7 @@
 // Runs the rep counter over recorded sets.
 // Input on stdin: per set a header "SET <exercise> <reported_reps> <n_samples>" followed by
-// n_samples lines "t_ms x y z". Build: gcc -O2 -I src/c tools/repcount_test.c src/c/repcount.c
+// n_samples lines "t_ms x y z". Build: gcc -O2 -I src/c tools/repcount_test.c src/c/repcount.c -o rctest
+// Run: cat tools/fixtures/*.txt | ./rctest   (recorded sets, João's wrist, 2026-11-30)
 #include <stdio.h>
 #include "repcount.h"
 
