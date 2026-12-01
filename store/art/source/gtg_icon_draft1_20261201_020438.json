@@ -1,0 +1,13 @@
+{
+  "model": "nano-banana-2",
+  "prompt": "Square app icon, minimalist flat vector, matching the visual language of the reference screenshots: pure black background, a single stick figure doing a squat, drawn with thick white lines with rounded ends, a solid orange (#FFAA00) circular head, a short thin dark gray floor line under the feet. Centered, bold, readable at very small sizes, generous margin around it. No text, no border, no gradients, no shading, no 3D.",
+  "refs": [
+    "refs/gtg_nudge.png",
+    "refs/gtg_week.png"
+  ],
+  "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1K"
+  },
+  "created": "2026-12-01T02:04:39.830254Z"
+}

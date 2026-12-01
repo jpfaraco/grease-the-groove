@@ -1,3 +1,5 @@
+# Draws the watch menu icon (and the first-pass store art, now replaced by the AI-generated
+# versions in store/art, see store/art/source for the originals and prompts).
 # Draws the store icons, the banner and the watch menu icon from the same stick figure the app
 # uses (src/c/figure.c, push-ups). Run: python3 tools/make_art.py  (needs Pillow)
 import os
@@ -95,9 +97,10 @@ def banner():
 
 
 os.makedirs(OUT, exist_ok=True)
-icon(144).save(os.path.join(OUT, 'icon-144.png'))
-icon(80).save(os.path.join(OUT, 'icon-80.png'))
-banner().save(os.path.join(OUT, 'banner-720x320.png'))
+if '--store' in os.sys.argv:
+    icon(144).save(os.path.join(OUT, 'icon-144.png'))
+    icon(80).save(os.path.join(OUT, 'icon-80.png'))
+    banner().save(os.path.join(OUT, 'banner-720x320.png'))
 os.makedirs(os.path.join(ROOT, 'resources', 'images'), exist_ok=True)
 menu_icon().save(os.path.join(ROOT, 'resources', 'images', 'menu_icon.png'))
 print('ok')

@@ -1,0 +1,13 @@
+{
+  "model": "nano-banana-2",
+  "prompt": "Wide promotional banner illustration for a minimalist smartwatch fitness app called Grease the Groove. Match the visual language of the reference screenshots exactly: pure black background, flat vector style, thick white stick-figure lines with rounded ends, a solid orange (#FFAA00) circular head, a thin dark gray floor line, no gradients, no shading, no 3D, no texture. On the left 45% of the image, a large stick figure in the middle of a push-up, same proportions as in the screenshots. Behind it, very subtle: a few small dark gray motion arcs suggesting repetition. Keep the right 55% of the image completely empty black, reserved for a title added later. No text, no letters, no numbers, no watch, no logos, no UI.",
+  "refs": [
+    "refs/gtg_nudge.png",
+    "refs/gtg_day.png"
+  ],
+  "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1K"
+  },
+  "created": "2026-12-01T02:03:40.117945Z"
+}
