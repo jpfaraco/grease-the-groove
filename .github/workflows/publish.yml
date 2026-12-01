@@ -1,7 +1,8 @@
 name: Publish to the Pebble appstore
 
-# Every push to the release branch publishes the version in package.json.
-# Bump "version" in package.json on main first, then merge main into release.
+# Every push to the release branch publishes the version in package.json, with the text in
+# store/release-notes/<version>.txt as its changelog (shown in the Pebble app).
+# Bump "version" in package.json and add the notes file on main, then push main to release.
 on:
   push:
     branches: [release]
@@ -30,9 +31,22 @@ jobs:
       - name: Build
         run: pebble build
       - id: version
-        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          VERSION=$(jq -r .version package.json)
+          NOTES="store/release-notes/$VERSION.txt"
+          if [ ! -s "$NOTES" ]; then
+            echo "::error::Missing $NOTES (the changelog for this version)"
+            exit 1
+          fi
+          cp "$NOTES" build/release-notes.txt
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        with: { name: pbw, path: build/grease-the-groove.pbw, if-no-files-found: error }
+        with:
+          name: pbw
+          path: |
+            build/grease-the-groove.pbw
+            build/release-notes.txt
+          if-no-files-found: error
 
   publish:
     needs: build
@@ -49,5 +63,6 @@ jobs:
           TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://appstore-api.repebble.com" | jq -r .value)
           curl -fsS -H "Authorization: Bearer $TOKEN" \
-            --form-string "version=$VERSION" -F "pbwFile=@grease-the-groove.pbw" --form-string isPublished=true \
+            --form-string "version=$VERSION" --form-string "releaseNotes=$(cat release-notes.txt)" \
+            -F "pbwFile=@grease-the-groove.pbw" --form-string isPublished=true \
             https://appstore-api.repebble.com/api/dashboard/apps/8139c08f227b40329a069408/releases

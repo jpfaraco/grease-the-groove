@@ -1,0 +1,1 @@
+Rep count fix: the saved count never goes above the number on screen when you end the set.

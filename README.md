@@ -44,7 +44,7 @@ See `AGENTS.md` for SDK notes.
 
 ## Release
 
-Pushing to the `release` branch publishes to the Pebble appstore through `.github/workflows/publish.yml` (GitHub OIDC, no stored credentials). Bump `version` in `package.json` on `main`, then:
+Pushing to the `release` branch publishes to the Pebble appstore through `.github/workflows/publish.yml` (GitHub OIDC, no stored credentials). Bump `version` in `package.json` on `main`, write its changelog in `store/release-notes/<version>.txt` (one or two plain sentences, shown in the Pebble app), then:
 
 ```sh
 git push origin main:release

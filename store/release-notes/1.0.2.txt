@@ -1,0 +1,1 @@
+Clearer menu icon on the watch, in the style of the app icon.
