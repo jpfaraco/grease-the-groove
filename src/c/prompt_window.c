@@ -164,7 +164,7 @@ static void prv_record(int counted, int slowdown_pct, int median_ms) {
       snprintf(s_result_sub, sizeof(s_result_sub), "Easy three times in a row, next time %d", (int)next);
       break;
     case WHY_EASY:
-      snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. %d more like this for +1",
+      snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. %d more for +1 rep",
                (int)(EASY_SETS_TO_ADD - easy));
       break;
     default:
@@ -440,7 +440,7 @@ void prompt_window_push_demo(int stage) {
   s_elapsed = 0;
   s_state = stage == 0 ? P_OFFER : stage == 1 ? P_COUNTING : P_RESULT;
   snprintf(s_result_line, sizeof(s_result_line), "Nice. 8 push-ups");
-  snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. 2 more like this for +1");
+  snprintf(s_result_sub, sizeof(s_result_sub), "Easy pace. 2 more for +1 rep");
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
   window_set_window_handlers(s_window, (WindowHandlers){
