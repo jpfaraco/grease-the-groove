@@ -51,3 +51,7 @@ git push origin main:release
 ```
 
 The store rejects runs from any other workflow file or branch.
+
+## License
+
+MIT, see `LICENSE`.

@@ -1,6 +1,7 @@
 {
   "name": "grease-the-groove",
   "author": "jpfaraco",
+  "license": "MIT",
   "version": "1.0.5",
   "keywords": [
     "pebble-app"
